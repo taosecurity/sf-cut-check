@@ -8,6 +8,9 @@
 // When it's used: the key is each official plugin's name, size and modified time, plus the tool's rules version. A
 // Starfield patch, or adding or removing a Creation, changes the key, and the scan runs again by itself.
 //
+// One known gap: a tier that a mod raises doesn't flow through official records the mod doesn't override, so a mod that
+// revives an unused official chain can get a false Orphaned. Check such a mod with `--no-cache` (a full read).
+//
 // Why the answers match a full read: an official record can't link to a mod's records, so a mod's record is reached
 // only through the mod itself (its own roots, or its versions of official records, which start from the official
 // record's saved tier) or through its non-official masters, which are read in full. Tests compare both ways.

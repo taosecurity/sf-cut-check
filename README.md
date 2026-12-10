@@ -79,7 +79,7 @@ shipped is gone in 0.2.0, so scripts must run `sf-cut-check.exe`.
 
 **Stand-alone exe (Windows 10 or 11, x64):**
 
-1. Download `sf-cut-check-0.2.1-win-x64.zip` and its `.sha256` file from the
+1. Download `sf-cut-check-0.2.2-win-x64.zip` and its `.sha256` file from the
    [releases page](https://github.com/taosecurity/sf-cut-check/releases).
 2. Right-click the zip, choose **Extract All...**, and pick a folder, for example `C:\Tools\sf-cut-check`.
 3. Open a command prompt in that folder: open the folder in File Explorer, click the address bar at the top, type
@@ -93,7 +93,7 @@ Nothing else is needed: .NET is built into the exe.
 To check that the zip is the one that was published, run this in the folder you downloaded it to, and compare the
 hash it prints with the one in the `.sha256` file:
 
-    certutil -hashfile sf-cut-check-0.2.1-win-x64.zip SHA256
+    certutil -hashfile sf-cut-check-0.2.2-win-x64.zip SHA256
 
 **The exe isn't code-signed.** The first time you run it, Windows SmartScreen may show "Windows protected your PC".
 Click **More info**, then **Run anyway**. Some antivirus tools are also wary of unsigned single-file .NET programs,
@@ -248,7 +248,7 @@ Maybe and DevOnly rows). `--word` matches whole words only (`--word cut` finds `
 Here it is with German names and only three rows, trimmed:
 
     > sf-cut-check find Supernova --language de --max 3
-    sf-cut-check 0.2.1 by Richard Bejtlich - GPL-3.0 - https://github.com/taosecurity/sf-cut-check
+    sf-cut-check 0.2.2 by Richard Bejtlich - GPL-3.0 - https://github.com/taosecurity/sf-cut-check
     reading 18 plugins from C:\Program Files (x86)\Steam\steamapps\common\Starfield\Data (about 2 minutes for the whole official set)...
     ...
       note: some in-game names stay in English, because these plugins have no German text for them: Starfield.esm (414), ShatteredSpace.esm (5), SFBGS003.esm (1), SFBGS004.esm (1), sfta05.esm (1)
@@ -303,7 +303,7 @@ Exit codes: **0** done; **1** `why` couldn't find a record, or `scan --plugin` f
 couldn't run (an unknown option, an option given without its value, no `Starfield.esm` in the Data folder, a folder it can't write to, a plugin or master
 it can't find). Every error message says what to change.
 
-## Limits
+## Known limits
 
 - **Scripts aren't read.** A record that only a script fetches by its ID (`Game.GetFormFromFile`, forms found at run
   time) looks unused. Script *properties* are read, so most scripted content is found. When a script is the only
@@ -317,6 +317,20 @@ it can't find). Every error message says what to change.
   its own technician. Add `--no-cache` (`scan --plugin MyMod.esm --no-cache`) to read the official files together
   with the mod (2 to 3 minutes each time, because `--no-cache` never saves the scan): the rule then applies, and
   the report still lists only the mod's records.
+- **A mod that revives unused official content: check it with `--no-cache`.** With the saved scan, a tier that the
+  mod raises doesn't flow through official records the mod doesn't override, so a record in an unused official chain
+  that the mod brings back can come out as a false Orphaned. `scan --plugin MyMod.esm --no-cache` gives the right answer.
+- **A few engine-picked cells stay "not used".** About 20 cells that the engine chooses by itself have no link in
+  the data, so they show as not used until a starting point is proven.
+- **Some rare cases aren't handled:** a record a mod adds with an official plugin's FormKey (injected by hand in
+  xEdit) is treated as a starting point; a lone condition with the OR flag isn't treated as gated; a record whose
+  first version can't be read stays CannotCheck even if a later override reads; a condition the reader can't read
+  counts its links as uses (`--log` records it).
+- **`--log` and plugin names.** A `--log` name that is a hard link of a plugin isn't recognized as one, so it isn't
+  refused. A plugin whose header uses the XXXX size marker is refused by name, not read (the plugin reader,
+  BuildKit 0.3.1, doesn't read it).
+- **Small edges:** `--log` given twice leaves the first file open and empty; `--types ""` checks nothing and exits
+  0; `find --word` treats non-ASCII letters as word breaks (EditorIDs are ASCII).
 - **Overrides are combined.** Links from every version of a record count, so a record a later plugin stops using
   still counts as used.
 - It reads plugins with Mutagen.Bethesda.Starfield 0.54.4. A handful of official records can't be read (they show as

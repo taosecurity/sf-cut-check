@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.2.2 (unreleased)
+
+### What's new
+
+The `RESULT:` line of `scan --plugin` reads correctly in more cases. With one dead record it says "nothing in the game reaches 1 of them. The reports list it as Orphaned or Unreferenced". A plugin that only changes records other plugins add now says it adds no records of its own, so there is nothing to check, instead of "adds 0 records, and the game reaches all of them". When some records could not be checked, the line says how many and that the reports list them as CannotCheck. The header of a `find` with no hits no longer ends in "records; ". `--log` now refuses a name that points at a plugin, an archive, a program, a folder or a stream, and a damaged plugin is named in its error message. The console shows format and line-separator characters in names as `\uXXXX` escapes instead of passing them to your terminal, and `--masters-dir` accepts a path with a trailing separator. The repository now has a build and test workflow, and the release zip is made by it. The README's "Limits" section is now "Known limits" and lists the gaps found in the 2026-11 review.
+
+### Example
+
+`scan --plugin` on a made-up plugin `ExampleMod.esm` that adds 12 records, one of which nothing reaches:
+
+    > sf-cut-check scan --plugin ExampleMod.esm
+    ...
+    RESULT: ExampleMod.esm adds 12 records, and nothing in the game reaches 1 of them. The reports list it as Orphaned or Unreferenced.
+
+On 0.2.1 the same line said "1 of them. The reports list them as Orphaned or Unreferenced."
+
+### Fixes
+
+- **`scan --plugin` RESULT line.** One dead record gets singular wording; a plugin with only overrides says it adds no records of its own; records that could not be checked are counted and named as CannotCheck.
+- **`find` with no hits.** The header no longer ends in "records; ".
+- **`--log` names.** A plugin, archive, program, folder, stream or link name is refused with a message that says why, instead of being written over.
+- **Terminal text.** Format (Cf) and line-separator (Zl, Zp) characters in plugin, record and file names are shown as `\uXXXX`, so a name can't change what your terminal shows.
+- **`--masters-dir`.** A trailing separator is stripped.
+- **Docs.** README and AGENTS.md add a Known limits line for a mod that revives unused official content (check it with `--no-cache`) and for the gaps the reviews left open.
+
 ## 0.2.1 (2026-11-27)
 
 ### What's new
