@@ -1,12 +1,46 @@
 {
   "tool": "sf-cut-check",
   "shared_version": 1,
-  "sets": ["out-paths", "damaged-plugins", "terminal-text", "paths-and-programs"],
+  "sets": [
+    "out-paths",
+    "damaged-plugins",
+    "terminal-text",
+    "paths-and-programs"
+  ],
   "skipped_sets": {
     "damaged-inputs": "sf-cut-check reads no JSON or text input files (its only inputs are plugins, and its saved scan is its own file)."
   },
-  "exit_codes": {"ok": [0], "finding": [1, 2], "refuse": [2]},
-  "not_applicable": {},
+  "exit_codes": {
+    "ok": [
+      0
+    ],
+    "finding": [
+      1,
+      2
+    ],
+    "refuse": [
+      2
+    ]
+  },
+  "not_applicable": {
+    "p-normal": "sf-cut-check starts no other program, so it looks none up.",
+    "p-cwd-planted-path-has-real": "sf-cut-check starts no other program, so it looks none up.",
+    "p-cwd-planted-only": "sf-cut-check starts no other program, so it looks none up.",
+    "p-dot-entry": "sf-cut-check starts no other program, so it looks none up.",
+    "p-empty-entry": "sf-cut-check starts no other program, so it looks none up.",
+    "p-relative-entry": "sf-cut-check starts no other program, so it looks none up.",
+    "p-quoted-entry": "sf-cut-check starts no other program, so it looks none up.",
+    "p-path-order": "sf-cut-check starts no other program, so it looks none up.",
+    "p-name-with-extension": "sf-cut-check starts no other program, so it looks none up.",
+    "p-given-path": "sf-cut-check starts no other program, so it looks none up.",
+    "p-system-tool": "sf-cut-check starts no other program, so it looks none up.",
+    "s-inside-true": "sf-cut-check cleans or empties no folder, so it never asks whether one folder is inside another.",
+    "s-inside-other-case": "sf-cut-check cleans or empties no folder, so it never asks whether one folder is inside another.",
+    "s-inside-prefix-trap": "sf-cut-check cleans or empties no folder, so it never asks whether one folder is inside another.",
+    "s-inside-itself": "sf-cut-check cleans or empties no folder, so it never asks whether one folder is inside another.",
+    "u-unc-from-file": "the only paths read from a file are master names, and a name that is not a plain plugin file name (a network path, a drive, '..') is refused before any lookup (BuildKit IsPlainPluginName).",
+    "c-case-twin-folders": "the tool looks in no fixed subfolder that could exist twice."
+  },
   "known_limits": {
     "out-hardlink-to-input": "E: a --log name that is a hard link (a second name) of a plugin is not recognised; only the name and a symbolic link's target are checked.",
     "SharedTest-Oversize.esm": "C: a plugin whose header holds an XXXX size marker is refused with a message that names it, not read (BuildKit 0.3.1's header reader does not follow XXXX; real plugins do not have one)."

@@ -1,6 +1,7 @@
 // Console output with control characters shown as \xNN (2026-11-16 security review). EditorIDs, names and master
 // names come from plugin files, so a mod could hide terminal escape codes in them that fake output lines or change the
 // window title. Tab and line breaks pass through; everything else below 0x20, 0x7F and 0x80-0x9F is escaped.
+using System.Globalization;
 using System.Text;
 
 namespace SfCutCheck;
@@ -15,11 +16,18 @@ public sealed class SafeConsoleWriter(TextWriter inner) : TextWriter
         Console.SetError(new SafeConsoleWriter(Console.Error));
     }
 
-    static bool Unsafe(char c) => (c < 0x20 && c is not ('\n' or '\r' or '\t')) || (c >= 0x7F && c <= 0x9F);
+    static bool Control(char c) => (c < 0x20 && c is not ('\n' or '\r' or '\t')) || (c >= 0x7F && c <= 0x9F);
+
+    // Cf (bidi marks and overrides such as U+202E, zero-width characters, U+FEFF), Zl and Zp (U+2028, U+2029).
+    static bool Invisible(char c) => c >= 0xA0 && CharUnicodeInfo.GetUnicodeCategory(c) is UnicodeCategory.Format or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator;
+
+    static bool Unsafe(char c) => Control(c) || Invisible(c);
+
+    static string Escaped(char c) => Control(c) ? $"\\x{(int)c:X2}" : $"\\u{(int)c:X4}";
 
     public override void Write(char value)
     {
-        if (Unsafe(value)) inner.Write($"\\x{(int)value:X2}");
+        if (Unsafe(value)) inner.Write(Escaped(value));
         else inner.Write(value);
     }
 
@@ -28,7 +36,7 @@ public sealed class SafeConsoleWriter(TextWriter inner) : TextWriter
         if (value == null) return;
         if (!value.Any(Unsafe)) { inner.Write(value); return; }
         var sb = new StringBuilder(value.Length + 8);
-        foreach (var c in value) if (Unsafe(c)) sb.Append($"\\x{(int)c:X2}"); else sb.Append(c);
+        foreach (var c in value) if (Unsafe(c)) sb.Append(Escaped(c)); else sb.Append(c);
         inner.Write(sb.ToString());
     }
 

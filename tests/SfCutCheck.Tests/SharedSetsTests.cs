@@ -91,6 +91,34 @@ public class SharedSetsTests(ITestOutputHelper output)
         finally { Directory.Delete(root, true); }
     }
 
+    /// <summary>Set 5 (paths-and-programs), the spellings pairs: the tool compares one pair, a --masters-dir folder against the
+    /// folder of the --plugin it was given. A trailing separator, mixed slashes and dot segments must still read as the same folder.</summary>
+    [Theory]
+    [InlineData("trailing-separator", "{0}{1}")]
+    [InlineData("mixed-slashes", "{2}")]
+    [InlineData("dot-segments", "{0}{1}..{1}{3}")]
+    public void MastersDirSpelledDifferentlyIsTheSameFolder(string name, string spelling)
+    {
+        var root = NewTemp();
+        try
+        {
+            var data = MakeData(root);
+            var sep = Path.DirectorySeparatorChar.ToString();
+            var mods = Path.Combine(root, "mods");
+            Directory.CreateDirectory(mods);
+            File.Copy(Path.Combine(data, "SharedTest-Plain.esm"), Path.Combine(mods, "SharedTest-Plain.esm"));
+            var alt = mods.Replace('\\', '/');
+            var arg = string.Format(spelling, mods, sep, alt, "mods");
+            var log = Path.Combine(root, "run.log");
+            var (exit, text) = Run(root, "scan", "--data", data, "--plugin", Path.Combine(mods, "SharedTest-Plain.esm"), "--masters-dir", arg, "--no-cache", "--out", Path.Combine(root, "out"), "--log", log);
+            output.WriteLine($"{name}: exit {exit}: {text[..Math.Min(text.Length, 400)]}");
+            NoCrash(exit, text);
+            Assert.Equal(0, exit);
+            Assert.DoesNotContain("also has a", File.ReadAllText(log));
+        }
+        finally { try { Directory.Delete(root, true); } catch (IOException) { } }
+    }
+
     [Theory]
     [MemberData(nameof(OutCases))]
     public void LogPath(string id)

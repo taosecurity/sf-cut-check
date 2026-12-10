@@ -85,7 +85,7 @@ for (var i = 1; i < args.Length; i++)
         case "--masters-dir":
             var md = Next();
             if (!Directory.Exists(md)) { Console.Error.WriteLine($"no folder {Path.GetFullPath(md)} for --masters-dir. Give it a folder that holds the plugin's masters (for example an MO2 mod folder)."); return 2; }
-            extraDirs.Add(Path.GetFullPath(md));
+            extraDirs.Add(Path.TrimEndingDirectorySeparator(Path.GetFullPath(md)));   // "dir\\" and "dir" are one folder (0.2.2)
             break;
         case "--plugins": plugins = Next().Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList(); break;
         case "--skip": foreach (var s in Next().Split(',')) skip.Add(s.Trim()); break;
