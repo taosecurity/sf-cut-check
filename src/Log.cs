@@ -24,6 +24,7 @@ public static class Log
         try
         {
             var full = Path.GetFullPath(path);
+            if (Refusal(path, full) is { } why) return why;
             var dir = Path.GetDirectoryName(full);
             if (dir != null && !Directory.Exists(dir))
                 return $"can't write the log file {full}: the folder {dir} doesn't exist. Make the folder, or give --log a path in a folder that exists.";
@@ -34,6 +35,30 @@ public static class Log
         {
             return $"can't write the log file {path}: {e.Message} Give --log a path you can write to, such as a file in your Documents folder.";
         }
+    }
+
+    static readonly string[] ProtectedExtensions = [".esm", ".esp", ".esl", ".ba2", ".zip", ".7z", ".rar", ".strings", ".dlstrings", ".ilstrings", ".pex", ".psc", ".dll", ".exe"];
+
+    /// <summary>The log is overwritten, so a name that is a plugin, an archive, a program or a folder, a file stream, or a link to
+    /// one of those, is refused before anything is opened (shared test set out-paths, 2026-12-10).</summary>
+    static string? Refusal(string given, string full)
+    {
+        var name = Path.GetFileName(full.TrimEnd(' ', '.'));
+        string? bad = null;
+        if (Directory.Exists(full)) bad = "is a folder";
+        else if (given.Length > 2 && given.IndexOf(':', 2) >= 0 || given.Length == 2 && given[1] == ':' ) bad = "names an NTFS file stream or a drive, not a file";
+        else if (ProtectedExtensions.Contains(Path.GetExtension(name), StringComparer.OrdinalIgnoreCase)) bad = "has the name of a plugin, an archive or a program";
+        else
+        {
+            try
+            {
+                var target = new FileInfo(full).ResolveLinkTarget(returnFinalTarget: true);
+                if (target != null && ProtectedExtensions.Contains(Path.GetExtension(target.Name.TrimEnd(' ', '.')), StringComparer.OrdinalIgnoreCase))
+                    bad = $"is a link to {target.FullName}";
+            }
+            catch (IOException) { }
+        }
+        return bad == null ? null : $"won't write the log to {full}: it {bad}, and --log overwrites its file. Give --log a new file name such as sf-cut-check.log.";
     }
 
     public static void Write(string text)

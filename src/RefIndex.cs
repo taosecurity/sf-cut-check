@@ -256,10 +256,10 @@ public sealed class RefIndex
             IStarfieldModGetter? mod;
             // BuildKit 0.3.1 refuses a plugin whose master list holds a path instead of a file name (security fix).
             try { mod = game.TryOpen(p); }
-            catch (InvalidDataException e)
+            catch (Exception e) when (e is InvalidDataException or EndOfStreamException or ArgumentException or IOException or Mutagen.Bethesda.Plugins.Exceptions.MalformedDataException)
             {
                 ix.Skipped.Add(p);
-                progress($"{p}: its master list is damaged or unsafe, skipped");
+                progress($"{GameData.Printable(p)}: its header is damaged or unsafe, skipped");
                 Log.Write($"skipped {p}: {e.Message}");
                 continue;
             }

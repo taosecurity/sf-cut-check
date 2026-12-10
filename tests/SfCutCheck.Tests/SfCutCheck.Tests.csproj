@@ -18,6 +18,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="..\shared\**" CopyToOutputDirectory="PreserveNewest" LinkBase="shared" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\sfcutcheck.csproj" />
   </ItemGroup>
 

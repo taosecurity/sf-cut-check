@@ -187,6 +187,7 @@ if (pluginPath != null)
     var visiting = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     string? loop = null;
     string? badMaster = null;
+    string? damaged = null;
     void AddWithMasters(string name)
     {
         if (order.Contains(name, StringComparer.OrdinalIgnoreCase) || plugins.Contains(name, StringComparer.OrdinalIgnoreCase)) return;
@@ -199,11 +200,17 @@ if (pluginPath != null)
         if (at != null)
         {
             try { foreach (var m in BuildKit.GameData.HeaderMasters(at)) AddWithMasters(m); }
-            catch (InvalidDataException e) { badMaster ??= name; Log.Write($"stopped: {e.Message}"); return; }
+            catch (Exception e) when (e is InvalidDataException or EndOfStreamException or ArgumentException or IOException)
+            { damaged ??= name; Log.Write($"stopped: {name} can't be read: {e.GetType().Name}: {e.Message}"); return; }
         }
         order.Add(name);
     }
     AddWithMasters(pluginName);
+    if (damaged != null)
+    {
+        Console.Error.WriteLine($"{BuildKit.GameData.Printable(damaged)} can't be read: its header is empty, cut short or damaged (it is {pluginName} or one of its masters). The file was not read.");
+        return 2;
+    }
     if (badMaster != null)
     {
         Console.Error.WriteLine($"{pluginName} (or one of its masters) lists a master \"{BuildKit.GameData.Printable(badMaster)}\" that is not a plain plugin " +
@@ -266,7 +273,7 @@ if (officialCache != null)
     Log.Write($"seeded {officialCache.SeedRoots(index):N0} official records from the saved scan");
 if (pluginName != null && !index.PluginsRead.Contains(pluginName, StringComparer.OrdinalIgnoreCase))
 {
-    Console.Error.WriteLine($"couldn't read {pluginName}: one of its masters is missing ({string.Join(", ", index.Skipped)}). Put the masters in the Data folder or next to the plugin.");
+    Console.Error.WriteLine($"couldn't read {pluginName}: it or one of its masters is missing or damaged ({string.Join(", ", index.Skipped.Select(BuildKit.GameData.Printable))}). Put the masters in the Data folder or next to the plugin.");
     return 2;
 }
 Log.Write($"index built in {sw.Elapsed.TotalSeconds:F1} s: {index.Defined.Count:N0} records, {index.EdgeCount:N0} links");

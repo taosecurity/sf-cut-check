@@ -1,0 +1,14 @@
+{
+  "tool": "sf-cut-check",
+  "shared_version": 1,
+  "sets": ["out-paths", "damaged-plugins", "terminal-text", "paths-and-programs"],
+  "skipped_sets": {
+    "damaged-inputs": "sf-cut-check reads no JSON or text input files (its only inputs are plugins, and its saved scan is its own file)."
+  },
+  "exit_codes": {"ok": [0], "finding": [1, 2], "refuse": [2]},
+  "not_applicable": {},
+  "known_limits": {
+    "out-hardlink-to-input": "E: a --log name that is a hard link (a second name) of a plugin is not recognised; only the name and a symbolic link's target are checked.",
+    "SharedTest-Oversize.esm": "C: a plugin whose header holds an XXXX size marker is refused with a message that names it, not read (BuildKit 0.3.1's header reader does not follow XXXX; real plugins do not have one)."
+  }
+}

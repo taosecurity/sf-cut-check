@@ -15,3 +15,4 @@ report.csv
 report.json
 report.html
 report.tsv
+!tests/shared/damaged-plugins/*.esm
