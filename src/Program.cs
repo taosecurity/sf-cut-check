@@ -440,8 +440,8 @@ int Find(Walk w)
             .Where(kv => onlyTypes == null || onlyTypes.Contains(ix.TypeOf(kv.Key)))
             .Select(kv => (Id: kv.Key, Edid: kv.Value, V: w.VerdictOf(kv.Key)))
             .OrderBy(h => h.V).ThenBy(h => h.Edid, StringComparer.OrdinalIgnoreCase).ToList();
-        Console.WriteLine($"=== \"{text}\"{(word ? " (whole word)" : "")}: {hits.Count:N0} records; " +
-            string.Join(", ", hits.GroupBy(h => h.V).OrderBy(g => g.Key).Select(g => $"{g.Key} {g.Count():N0}")));
+        Console.WriteLine(ResultText.FindHeader(text, word, hits.Count,
+            hits.GroupBy(h => h.V).OrderBy(g => g.Key).Select(g => (g.Key, g.Count()))));
         // At most --max rows in all, shared between the verdicts present (code review finding 8, 2026-11-11).
         var groups = hits.GroupBy(h => h.V).OrderBy(g => g.Key).ToList();
         var shown = 0;

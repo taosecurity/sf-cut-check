@@ -20,7 +20,16 @@ public static class ResultText
         var devOnly = reported.Count(v => v == Verdict.DevOnly);
         var leftOutDead = counts.GetValueOrDefault(Verdict.Orphaned) + counts.GetValueOrDefault(Verdict.Unreferenced) - dead;
         var leftOut = added - counts.GetValueOrDefault(Verdict.Reached) - reported.Count;
-        return (Build(pluginName, added, dead, leftOutDead, leftOut, maybe, devOnly, typesGiven), dead, leftOutDead, leftOut);
+        var cannot = reported.Count(v => v == Verdict.CannotCheck);
+        return (Build(pluginName, added, dead, leftOutDead, leftOut, maybe, devOnly, typesGiven, cannot), dead, leftOutDead, leftOut);
+    }
+
+    /// <summary>The header line of one find text: the match count, then the count per verdict (none when 0 match).</summary>
+    public static string FindHeader(string text, bool word, int hits, IEnumerable<(Verdict V, int N)> byVerdict)
+    {
+        var head = $"=== \"{text}\"{(word ? " (whole word)" : "")}: {P(hits, "record")}";
+        var parts = string.Join(", ", byVerdict.Select(g => $"{g.V} {g.N:N0}"));
+        return parts.Length == 0 ? head : head + "; " + parts;
     }
 
     /// <param name="added">Records the plugin adds.</param>
@@ -30,21 +39,29 @@ public static class ResultText
     /// it isn't 0, the line says "all of its content records" (or "of the types you chose"), not "all of them", since
     /// the Maybe and test-cell counts that follow cover only the reported records (code review round 2).</param>
     /// <param name="typesGiven">True when --types chose the record types.</param>
-    public static string Build(string pluginName, int added, int dead, int leftOutDead, int leftOut, int maybe, int devOnly, bool typesGiven)
+    public static string Build(string pluginName, int added, int dead, int leftOutDead, int leftOut, int maybe, int devOnly, bool typesGiven, int cannotCheck = 0)
     {
+        // A plugin with only overrides adds nothing of its own, so there is nothing to check (0.2.2).
+        if (added == 0)
+            return $"RESULT: {pluginName} adds no records of its own (it only changes records that other plugins add), so there is nothing to check.";
+        var cannotText = cannotCheck == 0 ? ""
+            : $" {P(cannotCheck, "record")} could not be checked, because the plugin reader couldn't read {(cannotCheck == 1 ? "its links" : "their links")}; " +
+              $"the reports list {(cannotCheck == 1 ? "it" : "them")} as CannotCheck, and {(cannotCheck == 1 ? "it" : "they")} must not be treated as cut.";
         var leftOutText = leftOutDead == 0 ? ""
             : typesGiven
                 ? $" The run leaves out {P(leftOutDead, "record")} that nothing in the game reaches, because {(leftOutDead == 1 ? "its type isn't" : "their types aren't")} in --types."
                 : $" The run leaves out {P(leftOutDead, "structure record")} that nothing in the game reaches (placed references, cells, keywords and the like). Add --all-types to check {(leftOutDead == 1 ? "it" : "them")}.";
         if (dead != 0)
-            return $"RESULT: {pluginName} adds {P(added, "record")}, and nothing in the game reaches {dead:N0} of them. " +
-                   "The reports list them as Orphaned or Unreferenced." + leftOutText;
+            return $"RESULT: {pluginName} adds {P(added, "record")}, and nothing in the game reaches {(dead == 1 ? "1 of them" : $"{dead:N0} of them")}. " +
+                   $"The reports list {(dead == 1 ? "it" : "them")} as Orphaned or Unreferenced." + leftOutText + cannotText;
         var all = leftOut == 0 && leftOutDead == 0
-            ? "and the game reaches all of them. "
+            ? "and the game reaches all of them"
             : typesGiven
-                ? "and the game reaches all of the records of the types you chose. "
-                : "and the game reaches all of its content records. ";
+                ? "and the game reaches all of the records of the types you chose"
+                : "and the game reaches all of its content records";
+        all += cannotCheck > 0 ? ", except the ones that could not be checked. " : ". ";
         return $"RESULT: {pluginName} adds {P(added, "record")}, {all}" +
+               (cannotCheck > 0 ? cannotText.TrimStart() + " " : "") +
                $"{Count(maybe)} reached only through a recipe, research project or condition check" +
                (maybe == 0 ? ". " : maybe == 1 ? ", so it's marked Maybe. " : ", so they're marked Maybe. ") +
                $"{Count(devOnly)} reached only from test cells." + leftOutText;

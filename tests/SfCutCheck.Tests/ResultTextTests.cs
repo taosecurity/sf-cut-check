@@ -72,6 +72,51 @@ public class ResultTextTests
         Assert.Contains("the game reaches all of them. 1 is reached only through", r.Text);
     }
 
+    // 0.2.2 (PMTWeek-2026-12-10): RESULT wording, rows 10, 11, 17 and 18 of the triage.
+    [Fact]
+    public void OneDeadRecord_SaysItNotThem()
+    {
+        var s = ResultText.Build("MyMod.esm", 5, 1, 0, 0, 0, 0, typesGiven: false);
+        Assert.Contains("reaches 1 of them. The reports list it as Orphaned or Unreferenced.", s);
+        Assert.DoesNotContain("list them", s);
+    }
+
+    [Fact]
+    public void OverridesOnlyPlugin_HasNothingToCheck()
+    {
+        var r = ResultText.ForPlugin("MyMod.esm", Counts(), [], typesGiven: false);
+        Assert.Contains("adds no records of its own", r.Text);
+        Assert.DoesNotContain("reaches all of them", r.Text);
+        Assert.Equal(0, r.Dead);
+    }
+
+    [Fact]
+    public void CannotCheckRows_AreNamed_AndNotReachedAll()
+    {
+        var r = ResultText.ForPlugin("MyMod.esm", Counts((Verdict.Reached, 4), (Verdict.CannotCheck, 2)),
+            [Verdict.CannotCheck, Verdict.CannotCheck], typesGiven: false);
+        Assert.Equal(0, r.Dead);
+        Assert.Contains("all of them, except the ones that could not be checked", r.Text);
+        Assert.Contains("2 records could not be checked", r.Text);
+        Assert.Contains("CannotCheck", r.Text);
+    }
+
+    [Fact]
+    public void CannotCheckRows_AreNamedAlongsideDeadRecords()
+    {
+        var r = ResultText.ForPlugin("MyMod.esm", Counts((Verdict.Orphaned, 1), (Verdict.CannotCheck, 1)),
+            [Verdict.Orphaned, Verdict.CannotCheck], typesGiven: false);
+        Assert.Contains("1 record could not be checked", r.Text);
+    }
+
+    [Fact]
+    public void FindHeader_WithNoHits_HasNoDanglingSemicolon()
+    {
+        var h = ResultText.FindHeader("zzz", false, 0, []);
+        Assert.Equal("=== \"zzz\": 0 records", h);
+        Assert.Equal("=== \"a\" (whole word): 1 record; Maybe 1", ResultText.FindHeader("a", true, 1, [(Verdict.Maybe, 1)]));
+    }
+
     // C7 and code review round 2: an option without its value, at the end or followed by another option, is a usage error.
     [Theory]
     [InlineData(new[] { "scan", "--types" }, 1)]
