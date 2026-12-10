@@ -23,6 +23,7 @@ On 0.2.1 the same line said "1 of them. The reports list them as Orphaned or Unr
 - **`--log` names.** A plugin, archive, program, folder, stream or link name is refused with a message that says why, instead of being written over.
 - **Terminal text.** Format (Cf) and line-separator (Zl, Zp) characters in plugin, record and file names are shown as `\uXXXX`, so a name can't change what your terminal shows.
 - **`--masters-dir`.** A trailing separator is stripped.
+- **Damaged plugins and the saved scan.** A skipped plugin is reported as "not found or damaged" (it used to say only "not found"). If an official file can't be read, the official scan stops with exit 2 and nothing is saved, so a later `--plugin` run never reuses an incomplete scan.
 - **Docs.** README and AGENTS.md add a Known limits line for a mod that revives unused official content (check it with `--no-cache`) and for the gaps the reviews left open.
 
 ## 0.2.1 (2026-11-27)

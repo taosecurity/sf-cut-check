@@ -241,6 +241,11 @@ if (pluginPath != null)
             Console.Error.WriteLine("The result is saved, so later checks of any mod take seconds until the game files change.");
             sw.Restart();
             var officialIndex = RefIndex.Build(data, officialList, skip, msg => Console.Error.WriteLine($"  {sw.Elapsed.TotalSeconds,6:F1}s {msg}"));
+            if (officialIndex.Skipped.Count > 0)
+            {
+                Console.Error.WriteLine($"couldn't read all the official files ({string.Join(", ", officialIndex.Skipped.Select(BuildKit.GameData.Printable))}: missing, locked or damaged). Nothing was saved. Check the game files (Steam: verify integrity), then run again.");
+                return 2;
+            }
             officialCache = OfficialCache.FromWalk(new Walk(officialIndex), data, officialList);
             officialCache.Save(cacheDir, officialList);
             Console.Error.WriteLine($"  {sw.Elapsed.TotalSeconds,6:F1}s official scan done and saved; now reading {pluginName}");
@@ -279,7 +284,7 @@ if (pluginName != null && !index.PluginsRead.Contains(pluginName, StringComparer
 Log.Write($"index built in {sw.Elapsed.TotalSeconds:F1} s: {index.Defined.Count:N0} records, {index.EdgeCount:N0} links");
 if (index.PluginsRead.Count == 0)
 {
-    Console.Error.WriteLine($"none of the plugins could be read from {Path.GetFullPath(data)}: {string.Join(", ", index.Skipped)}. Check the names in --plugins, and that each one's masters are in the Data folder.");
+    Console.Error.WriteLine($"none of the plugins could be read from {Path.GetFullPath(data)}: {string.Join(", ", index.Skipped.Select(BuildKit.GameData.Printable))}. Check the names in --plugins, that each one's masters are in the Data folder, and that the files aren't damaged.");
     return 2;
 }
 
@@ -289,7 +294,7 @@ var walk = new Walk(index);
 Console.Error.WriteLine($"  {sw.Elapsed.TotalSeconds,6:F1}s walk done");
 Log.Write($"walk done at {sw.Elapsed.TotalSeconds:F1} s");
 // A plain scan of exactly the official files also saves the result for later --plugin runs.
-if (command == "scan" && pluginName == null && !noCache && !args.Contains("--plugins") && skip.Count == 0)
+if (command == "scan" && pluginName == null && !noCache && !args.Contains("--plugins") && skip.Count == 0 && index.Skipped.Count == 0)
 {
     OfficialCache.FromWalk(walk, data, plugins).Save(OfficialCache.DefaultDir, plugins);
     if (OfficialCache.OldDirNote() is { } oldNote) { Console.Error.WriteLine(oldNote); Log.Write(oldNote); }
@@ -397,7 +402,7 @@ int Scan(Walk w)
         ? $"The plugin read was {ix.PluginsRead[0]}."
         : $"The plugins read were {string.Join(", ", ix.PluginsRead)}.");
     if (ix.Skipped.Count > 0)
-        checkedLines.Add($"These plugins were skipped, because they or one of their masters weren't found: {string.Join(", ", ix.Skipped)}.");
+        checkedLines.Add($"These plugins were skipped, because they, or one of their masters, weren't found or are damaged: {string.Join(", ", ix.Skipped.Select(BuildKit.GameData.Printable))}.");
     checkedLines.Add(onlyTypes != null || allTypes
         ? $"The table lists the records the game doesn't reach strongly, limited to {filter}."
         : "The table lists the records the game doesn't reach strongly, limited to content record types. Structure such as placed references, navmeshes and keywords is left out.");
@@ -417,7 +422,7 @@ int Scan(Walk w)
     Console.WriteLine();
     Console.WriteLine("reports:");
     foreach (var f in files) Console.WriteLine($"    {Path.GetFullPath(f)}");
-    if (ix.Skipped.Count > 0) Console.WriteLine($"skipped (not found, or a master missing): {string.Join(", ", ix.Skipped)}");
+    if (ix.Skipped.Count > 0) Console.WriteLine($"skipped (not found, a master missing, or damaged): {string.Join(", ", ix.Skipped.Select(BuildKit.GameData.Printable))}");
     // The whole run, including the official scan in a first --plugin run (user's test 2026-11-11 showed "time: 0 s").
     Console.WriteLine($"time: {total.Elapsed.TotalSeconds:F0} s");
     if (result != null)
