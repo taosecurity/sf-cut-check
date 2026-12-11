@@ -7,19 +7,17 @@ namespace SfCutCheck;
 
 public static class TypeNames
 {
-    /// <summary>Every Starfield record type Mutagen knows (the names RefIndex.TypeName gives), plus any other type the run
-    /// read. Null when the list can't be built, so the check is skipped rather than refusing a good name.</summary>
-    public static HashSet<string>? Known(IEnumerable<string> read)
+    /// <summary>Every Starfield record type Mutagen knows (the names RefIndex.TypeName gives). Null when the list can't be built, so the check is skipped rather than refusing a good name.</summary>
+    public static HashSet<string>? Known()
     {
         try
         {
             var all = typeof(Weapon).Assembly.GetTypes()
-                .Where(t => t.IsClass && !t.IsAbstract && typeof(IMajorRecordGetter).IsAssignableFrom(t))
-                .Select(t => t.Name.Replace("BinaryOverlay", ""))
-                .Concat(read);
+                .Where(t => t.IsPublic && t.IsClass && !t.IsAbstract && typeof(IMajorRecordGetter).IsAssignableFrom(t))
+                .Select(t => t.Name);
             return new HashSet<string>(all, StringComparer.OrdinalIgnoreCase);
         }
-        catch (Exception e) when (e is System.Reflection.ReflectionTypeLoadException or TypeLoadException or InvalidOperationException)
+        catch (Exception)
         {
             return null;
         }

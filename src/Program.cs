@@ -4,7 +4,7 @@
 //   sf-cut-check find  <text> [more...] [--word] [--types ...] [--max N] [common options]
 //   sf-cut-check spike [common options] [--skip Type,Type]     (index size, time and memory)
 //   common options: --data <Data folder>  --plugins a.esm,b.esm  --language <code>  --verbose  --log <file>
-// Exit codes: 0 done; 1 why found nothing for a record, or --plugin found records nothing reaches; 2 can't run (bad option, no Data folder, can't write).
+// Exit codes: 0 done; 1 why found nothing for a record, or --plugin found records nothing reaches; 3 --plugin found none but some records could not be checked; 2 can't run (bad option, unknown --types name, no Data folder, can't write).
 using System.Diagnostics;
 using Mutagen.Bethesda.Plugins;
 using SfCutCheck;
@@ -107,6 +107,14 @@ for (var i = 1; i < args.Length; i++)
 }
 if (command == "why" && targets.Count == 0) { Console.Error.WriteLine($"why needs a record: a FormID:Plugin.esm or an EditorID\n{Usage}"); return 2; }
 if (command == "find" && targets.Count == 0) { Console.Error.WriteLine($"find needs some text to look for in EditorIDs\n{Usage}"); return 2; }
+
+// A --types name that is no record type says so (0.2.3), before any plugin is read, instead of "nothing to report".
+if (onlyTypes != null && command is "scan" or "find" && TypeNames.Known() is { } knownTypes
+    && TypeNames.Unknown(onlyTypes, knownTypes) is { Count: > 0 } badTypes)
+{
+    Console.Error.WriteLine(TypeNames.Message(badTypes));
+    return 2;
+}
 
 Console.Error.WriteLine(byline);
 Log.Write($"sf-cut-check {Version}, command {command}, arguments: {string.Join(" ", args)}");
@@ -290,15 +298,6 @@ if (index.PluginsRead.Count == 0)
 
 if (command == "spike") return Spike(index, sw);
 
-// A --types name that is no record type says so (0.2.3), instead of "nothing to report".
-if (onlyTypes != null && TypeNames.Known(index.Defined.Select(index.TypeOf).Distinct()) is { } knownTypes
-    && TypeNames.Unknown(onlyTypes, knownTypes) is { Count: > 0 } badTypes)
-{
-    var typeMessage = TypeNames.Message(badTypes);
-    Console.Error.WriteLine(typeMessage);
-    Log.Write($"stopped: {typeMessage}");
-    return 2;
-}
 
 var walk = new Walk(index);
 Console.Error.WriteLine($"  {sw.Elapsed.TotalSeconds,6:F1}s walk done");

@@ -7,7 +7,7 @@ public class TypeNamesTests
     [Fact]
     public void RealTypeNamesAreKnown_AnyCase()
     {
-        var known = TypeNames.Known([])!;
+        var known = TypeNames.Known()!;
         Assert.NotNull(known);
         Assert.Empty(TypeNames.Unknown(["Weapon", "armor", "Quest", "Cell"], known));
     }
@@ -15,7 +15,7 @@ public class TypeNamesTests
     [Fact]
     public void BogusTypeIsUnknown_AndTheMessageNamesIt()
     {
-        var known = TypeNames.Known([])!;
+        var known = TypeNames.Known()!;
         var unknown = TypeNames.Unknown(["Weapon", "Bogus"], known);
         Assert.Equal(["Bogus"], unknown);
         var msg = TypeNames.Message(unknown);
@@ -25,11 +25,8 @@ public class TypeNamesTests
     }
 
     [Fact]
-    public void ATypeTheRunReadIsKnownEvenIfMutagenDoesNotListIt()
-    {
-        var known = TypeNames.Known(["MadeUpTypeFromTheRun"])!;
-        Assert.Empty(TypeNames.Unknown(["MadeUpTypeFromTheRun"], known));
-    }
+    public void EveryStructuralTypeNameIsKnown() =>
+        Assert.Empty(TypeNames.Unknown(Rules.Structural, TypeNames.Known()!));
 
     [Theory]
     [InlineData(0, 0, 0)]
