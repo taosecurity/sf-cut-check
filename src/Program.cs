@@ -9,7 +9,7 @@ using System.Diagnostics;
 using Mutagen.Bethesda.Plugins;
 using SfCutCheck;
 
-const string Version = "0.2.2";
+const string Version = "0.2.3";
 const string DefaultData = @"C:\Program Files (x86)\Steam\steamapps\common\Starfield\Data";
 const string Usage =
     "usage:\n" +
@@ -281,7 +281,7 @@ if (pluginName != null && !index.PluginsRead.Contains(pluginName, StringComparer
     Console.Error.WriteLine($"couldn't read {pluginName}: it or one of its masters is missing or damaged ({string.Join(", ", index.Skipped.Select(BuildKit.GameData.Printable))}). Put the masters in the Data folder or next to the plugin.");
     return 2;
 }
-Log.Write($"index built in {sw.Elapsed.TotalSeconds:F1} s: {index.Defined.Count:N0} records, {index.EdgeCount:N0} links");
+Log.Write($"index built in {sw.Elapsed.TotalSeconds:F1} s: {ResultText.P(index.Defined.Count, "record")}, {index.EdgeCount:N0} links");
 if (index.PluginsRead.Count == 0)
 {
     Console.Error.WriteLine($"none of the plugins could be read from {Path.GetFullPath(data)}: {string.Join(", ", index.Skipped.Select(BuildKit.GameData.Printable))}. Check the names in --plugins, that each one's masters are in the Data folder, and that the files aren't damaged.");
@@ -289,6 +289,16 @@ if (index.PluginsRead.Count == 0)
 }
 
 if (command == "spike") return Spike(index, sw);
+
+// A --types name that is no record type says so (0.2.3), instead of "nothing to report".
+if (onlyTypes != null && TypeNames.Known(index.Defined.Select(index.TypeOf).Distinct()) is { } knownTypes
+    && TypeNames.Unknown(onlyTypes, knownTypes) is { Count: > 0 } badTypes)
+{
+    var typeMessage = TypeNames.Message(badTypes);
+    Console.Error.WriteLine(typeMessage);
+    Log.Write($"stopped: {typeMessage}");
+    return 2;
+}
 
 var walk = new Walk(index);
 Console.Error.WriteLine($"  {sw.Elapsed.TotalSeconds,6:F1}s walk done");
@@ -354,7 +364,7 @@ int Scan(Walk w)
             Console.WriteLine($"    {g.Key,-28} {C(Verdict.Maybe),8:N0} {C(Verdict.DevOnly),8:N0} {C(Verdict.Orphaned),9:N0} {C(Verdict.Unreferenced),8:N0} {C(Verdict.CannotCheck),7:N0}");
         }
         if (byType.Count > 20)
-            Console.WriteLine($"    ... and {byType.Count - 20} more types ({byType.Skip(20).Sum(g => g.Count()):N0} records): see report.html");
+            Console.WriteLine($"    ... and {ResultText.P(byType.Count - 20, "more type")} ({ResultText.P(byType.Skip(20).Sum(g => g.Count()), "record")}): see report.html");
     }
 
     var reportRows = new List<ReportRow>();
@@ -429,7 +439,7 @@ int Scan(Walk w)
     {
         Console.WriteLine();
         Console.WriteLine(result);
-        return dead == 0 ? 0 : 1;
+        return ResultText.ExitCode(dead, rows.Count(r => r.V == Verdict.CannotCheck));
     }
     return 0;
 }

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.3 (2026-12-10)
+
+### What's new
+
+`scan --types` and `find --types` now say so when a name is not a record type. `scan --types Bogus` used to print "nothing to report", which reads like a clean result. It now stops with exit code 2 and a message that names the unknown type. `scan --plugin` now exits with 3, not 0, when it found no dead record but some records could not be checked, because that result is not a clean "nothing cut". Messages with a count say "1 record" and "1 more type", not "1 records".
+
+### Example
+
+    > sf-cut-check scan --plugins Starfield.esm --types Weapon,Bogus
+    unknown record type for --types: Bogus. Use record type names such as Weapon, Armor or Quest, separated by commas (the Type column of report.csv shows the names).
+
+### Fixes
+
+- **Unknown `--types` name.** Refused with exit 2 and a message, instead of an empty report.
+- **Exit code 3.** `scan --plugin` with no dead record but some CannotCheck records exits 3 (it used to exit 0).
+- **Plurals.** "1 record" in the read progress, the log and the list of more types.
+- **Docs.** AGENTS.md says 256 tests pass.
 ## 0.2.2 (2026-12-10)
 
 ### What's new

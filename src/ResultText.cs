@@ -4,7 +4,7 @@ namespace SfCutCheck;
 
 public static class ResultText
 {
-    static string P(int n, string one) => $"{n:N0} {one}{(n == 1 ? "" : "s")}";
+    public static string P(long n, string one) => $"{n:N0} {one}{(n == 1 ? "" : "s")}";
     static string Count(int n) => n == 0 ? "None is" : n == 1 ? "1 is" : $"{n:N0} are";
 
     /// <summary>The RESULT line and its counts, from the verdict of every record the plugin adds and the verdicts of
@@ -23,6 +23,10 @@ public static class ResultText
         var cannot = reported.Count(v => v == Verdict.CannotCheck);
         return (Build(pluginName, added, dead, leftOutDead, leftOut, maybe, devOnly, typesGiven, cannot), dead, leftOutDead, leftOut);
     }
+
+    /// <summary>The exit code of scan --plugin: 1 when records are dead, else 3 when some could not be checked (the result
+    /// is not a clean "nothing cut"), else 0 (0.2.3).</summary>
+    public static int ExitCode(int dead, int cannotCheck) => dead != 0 ? 1 : cannotCheck != 0 ? 3 : 0;
 
     /// <summary>The header line of one find text: the match count, then the count per verdict (none when 0 match).</summary>
     public static string FindHeader(string text, bool word, int hits, IEnumerable<(Verdict V, int N)> byVerdict)

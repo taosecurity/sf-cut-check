@@ -402,8 +402,8 @@ public sealed class RefIndex
             ix.VersionsRead += n;
             // Left over: records the scan never reached on their own (should be none); free them per plugin.
             if (ix.cache.Count > 0) { Log.Write($"link cache: {ix.cache.Count:N0} sets left unused after {p}"); ix.cache.Clear(); ix.cachedLinks = 0; }
-            progress($"{p}: {n:N0} records, {ix.EdgeCount - before:N0} links");
-            Log.Write($"read {p}: {n:N0} records, {ix.EdgeCount - before:N0} links; {ix.Failed.Count} records Mutagen failed on so far");
+            progress($"{p}: {ResultText.P(n, "record")}, {ix.EdgeCount - before:N0} links");
+            Log.Write($"read {p}: {ResultText.P(n, "record")}, {ix.EdgeCount - before:N0} links; {ix.Failed.Count} records Mutagen failed on so far");
             if (language != Language.English)
             {
                 Log.Write($"names in {language} from {p}: {translated:N0}; kept in English (no {language} string for them): {fallbacks:N0}");
