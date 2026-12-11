@@ -199,7 +199,7 @@ writes the reports. `--types` limits the report to some record types (in PowerSh
 
 `scan --plugin` is for mod authors. It reports only the records your plugin *adds*, ends with a `RESULT:` line, and
 exits with 1 if any of its content records (or the record types you chose with `--types` or `--all-types`) are Orphaned or
-Unreferenced, so you can use it in a build script. It exits with 3 when none are dead but some records could not be checked
+Unreferenced, so you can use it in a build script. It exits with 3 when none are dead but some of the records it reports could not be checked
 (the reports list them as CannotCheck), because that result is not a clean "nothing cut". If the run leaves out records that nothing reaches (structure such
 as placed references, or types outside `--types`), the `RESULT:` line names how many. The second run in
 [Example](#example) shows its output.

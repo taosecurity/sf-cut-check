@@ -95,7 +95,7 @@ folder if it doesn't exist.
 
    Give a plugin name from the Data folder, or a full path to a plugin anywhere (a build folder). For Mod Organizer 2,
    give the full path and add `--masters-dir "<mod folder>"` for each folder that holds one of its masters. The last
-   line starts `RESULT:`. Exit code 1 means some content records the mod adds (or the types chosen with `--types` or `--all-types`) are Orphaned or Unreferenced; 3 means none are, but some records could not be checked (CannotCheck); 0 means none and all were checked. The RESULT line names any dead records the run left out by type (structure records by default, or the types outside `--types` when it's given).
+   line starts `RESULT:`. Exit code 1 means some content records the mod adds (or the types chosen with `--types` or `--all-types`) are Orphaned or Unreferenced; 3 means none are, but some of the records it reports could not be checked (CannotCheck); 0 means none, and none of the reported records was unchecked. The RESULT line names any dead records the run left out by type (structure records by default, or the types outside `--types` when it's given).
 
    Tell the user that the official files are scanned too, because a mod's records are usually reached through
    Bethesda's records. The first run takes 2-3 minutes and saves that scan. Later runs for any mod take seconds while
@@ -195,7 +195,7 @@ folder if it doesn't exist.
 - **Exit codes:**
   - 0: done.
   - 1: `why` couldn't find a record, or `scan --plugin` found content records (or the chosen types) nothing reaches.
-  - 3: `scan --plugin` found no dead record, but some records could not be checked (the reports list them as CannotCheck, so the result is not a clean "nothing cut").
+  - 3: `scan --plugin` found no dead record, but some of the records it reports could not be checked (the reports list them as CannotCheck, so the result is not a clean "nothing cut").
   - 2: couldn't run. The message on stderr says what to change: an unknown option, a `--types` name that is not a record type, an option given without its value, no Starfield.esm in the Data
     folder, an `--out` or `--log` folder it can't write to, a plugin or master not found, or a `--language` code
     that's unknown or has no string files (the message lists the languages found).
