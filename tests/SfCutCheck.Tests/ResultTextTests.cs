@@ -121,6 +121,17 @@ public class ResultTextTests
         Assert.Contains("the reports don't list them, because the run leaves out their types, and they must not be treated as cut", r.Text);
         Assert.DoesNotContain("the reports list them as CannotCheck", r.Text);
         Assert.DoesNotContain("of them are of types", r.Text);
+        // Code review round 2: none of the unchecked records is of a checked type, so no "except" on the reach sentence.
+        Assert.Contains("and the game reaches all of its content records. 2 records could not be checked", r.Text);
+        Assert.DoesNotContain("except the ones that could not be checked", r.Text);
+    }
+
+    [Fact]
+    public void CannotCheck_OfALeftOutType_WithTypes_HasNoExcept()
+    {
+        var r = ResultText.ForPlugin("MyMod.esm", Counts((Verdict.Reached, 4), (Verdict.CannotCheck, 2)), [], typesGiven: true);
+        Assert.Contains("all of the records of the types you chose. 2 records could not be checked", r.Text);
+        Assert.DoesNotContain("except the ones that could not be checked", r.Text);
     }
 
     [Fact]
@@ -146,7 +157,7 @@ public class ResultTextTests
     {
         Assert.Equal("A.esm can't be read: its header is empty, cut short or damaged. The file was not read.", ResultText.DamagedText("A.esm", "A.esm", true));
         var m = ResultText.DamagedText("Base.esm", "A.esm", false);
-        Assert.Contains("(it is a master of A.esm)", m);
+        Assert.Contains("(it is one of A.esm's masters, or a master of one of them)", m);
         Assert.DoesNotContain("or one of its masters", m);
     }
 

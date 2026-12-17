@@ -57,7 +57,7 @@ Pick one. Files come from https://github.com/taosecurity/sf-cut-check/releases (
        dotnet test tests/SfCutCheck.Tests
 
    The program is then `src/bin/Release/net10.0/sf-cut-check` (`sf-cut-check.exe` on Windows). The tests need no game
-   files: 264 pass.
+   files: 268 pass.
 
 ## 4. Prove the install works
 
@@ -99,7 +99,7 @@ folder if it doesn't exist.
 
    Tell the user that the official files are scanned too, because a mod's records are usually reached through
    Bethesda's records. The first run takes 2-3 minutes and saves that scan. Later runs for any mod take seconds while
-   the official files are unchanged. The console says "against the saved scan" when it's used. `--no-cache` scans the
+   the official files and sf-cut-check's Mutagen version are unchanged. The console says "against the saved scan" when it's used. `--no-cache` scans the
    official files again.
 
 4. **Explain one record or several:**
@@ -171,7 +171,8 @@ folder if it doesn't exist.
 - **The saved scan of the official files:** `%LOCALAPPDATA%\sf-cut-check\official-<key>.txt` (or the folder in the
   `SF_CUT_CHECK_CACHE_DIR` environment variable; the old name `SFCUTCHECK_CACHE_DIR` still works in 0.2.0, its last release). Up to 0.1.8 it was
   in `%LOCALAPPDATA%\sfcutcheck`, which can be deleted. It holds about 520,000 lines (FormID and tier, about 15 MB). It's safe to delete,
-  and it's rebuilt when the official files' sizes or dates change.
+  and it's rebuilt when the official files' sizes or dates change, or when an sf-cut-check update brings a new
+  Mutagen version (0.3.0 does).
 
 ## 7. Outputs
 

@@ -33,10 +33,11 @@ public static class ResultText
     public static int ExitCode(int dead, int cannotCheck) => dead != 0 ? 1 : cannotCheck != 0 ? 3 : 0;
 
     /// <summary>The error for a plugin whose header can't be read: says whether it is the plugin you named or one of its
-    /// masters (0.3.0; the old text said "it is X or one of its masters" and left the reader to guess).</summary>
+    /// masters (0.3.0; the old text said "it is X or one of its masters" and left the reader to guess). A master of a
+    /// master is read too, so the text doesn't claim a direct master (code review round 2).</summary>
     public static string DamagedText(string damaged, string pluginName, bool isThePlugin) =>
         $"{damaged} can't be read: its header is empty, cut short or damaged" +
-        (isThePlugin ? "" : $" (it is a master of {pluginName})") + ". The file was not read.";
+        (isThePlugin ? "" : $" (it is one of {pluginName}'s masters, or a master of one of them)") + ". The file was not read.";
 
     /// <summary>The header line of one find text: the match count, then the count per verdict (none when 0 match).</summary>
     public static string FindHeader(string text, bool word, int hits, IEnumerable<(Verdict V, int N)> byVerdict)
@@ -84,7 +85,9 @@ public static class ResultText
             : typesGiven
                 ? "and the game reaches all of the records of the types you chose"
                 : "and the game reaches all of its content records";
-        all += cannotCheck > 0 ? ", except the ones that could not be checked. " : ". ";
+        // "except" only when some unchecked records are listed: unlisted ones are of types the run leaves out, so they
+        // are not among the records the sentence says the game reaches (0.3.0, code review round 2).
+        all += listed > 0 ? ", except the ones that could not be checked. " : ". ";
         return $"RESULT: {pluginName} adds {P(added, "record")}, {all}" +
                (cannotCheck > 0 ? cannotText.TrimStart() + " " : "") +
                $"{Count(maybe)} reached only through a recipe, research project or condition check" +

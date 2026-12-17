@@ -41,7 +41,10 @@ public class TypesRefusalTests
             var (exit, text) = Run("scan", "--types", "Bogus", "--log", log);
             Assert.Equal(2, exit);
             Assert.Contains("unknown record type for --types: Bogus", text);
-            Assert.Contains("stopped: unknown record type for --types: Bogus", File.ReadAllText(log));
+            var logText = File.ReadAllText(log);
+            Assert.Contains("stopped: unknown record type for --types: Bogus", logText);
+            // Code review round 2: the log also names the version and the arguments of the run that stopped.
+            Assert.Contains(", command scan, arguments: scan --types Bogus --log", logText);
         }
         finally { Directory.Delete(dir, true); }
     }

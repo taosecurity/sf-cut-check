@@ -108,6 +108,8 @@ for (var i = 1; i < args.Length; i++)
 if (command == "why" && targets.Count == 0) { Console.Error.WriteLine($"why needs a record: a FormID:Plugin.esm or an EditorID\n{Usage}"); return 2; }
 if (command == "find" && targets.Count == 0) { Console.Error.WriteLine($"find needs some text to look for in EditorIDs\n{Usage}"); return 2; }
 
+// The version and arguments go to the --log file first, so a --types refusal's log says which run stopped (0.3.0).
+Log.Write($"sf-cut-check {Version}, command {command}, arguments: {string.Join(" ", args)}");
 // A --types name that is no record type says so (0.2.3), before any plugin is read, instead of "nothing to report".
 if (onlyTypes is { Count: 0 } && command is "scan" or "find")
 {
@@ -125,7 +127,6 @@ if (onlyTypes != null && command is "scan" or "find" && TypeNames.Known() is { }
 }
 
 Console.Error.WriteLine(byline);
-Log.Write($"sf-cut-check {Version}, command {command}, arguments: {string.Join(" ", args)}");
 var dataWhy = dataGiven ? "from --data" : "Steam's usual folder, no --data given";
 if (!dataGiven && !File.Exists(Path.Combine(data, "Starfield.esm")))
 {
@@ -400,7 +401,7 @@ int Scan(Walk w)
         result = res.Text;
         dead = res.Dead;
         cannotCheck = res.CannotCheck;
-        Log.Write($"--plugin result: {verdictCounts.Values.Sum()} added, {res.Dead} dead, {res.LeftOutDead} dead left out by type, {res.LeftOut} not Reached left out by type");
+        Log.Write($"--plugin result: {verdictCounts.Values.Sum()} added, {res.Dead} dead, {res.LeftOutDead} dead left out by type, {res.LeftOut} not Reached left out by type, {res.CannotCheck} could not be checked");
     }
     var filter = onlyTypes != null ? $"the types {string.Join(", ", onlyTypes)}" : allTypes ? "every record type" : "content record types (structure such as placed references, navmeshes and keywords is left out)";
     // "What was checked" at the top of the report, in full sentences (user's tests 2026-11-11: the reports didn't

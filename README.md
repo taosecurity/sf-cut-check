@@ -210,7 +210,8 @@ vanilla quest, a cell you place something in. So the first `--plugin` run scans 
 and saves the result. Later runs, for any mod, read only your mod and its masters and take a few seconds.
 
 The console says which happened. The saved scan is used only while your official files are unchanged: after a
-Starfield update, or when you add or remove a Creation, the next run scans again by itself. `--no-cache` reads the
+Starfield update, or when you add or remove a Creation, the next run scans again by itself. It also scans again
+after an sf-cut-check update that brings a new version of its plugin reader (Mutagen), as 0.3.0 does. `--no-cache` reads the
 official files for that run only and doesn't save them; a plain `sf-cut-check scan` rebuilds the saved scan.
 The saved scan lives in `%LOCALAPPDATA%\sf-cut-check`, or in the folder named by the `SF_CUT_CHECK_CACHE_DIR` environment variable (the old name `SFCUTCHECK_CACHE_DIR` still
 works in 0.2.0, its last release). Up to 0.1.8 it was in
