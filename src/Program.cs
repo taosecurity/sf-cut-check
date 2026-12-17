@@ -224,7 +224,7 @@ if (pluginPath != null)
     AddWithMasters(pluginName);
     if (damaged != null)
     {
-        Console.Error.WriteLine($"{BuildKit.GameData.Printable(damaged)} can't be read: its header is empty, cut short or damaged (it is {pluginName} or one of its masters). The file was not read.");
+        Console.Error.WriteLine(ResultText.DamagedText(BuildKit.GameData.Printable(damaged), BuildKit.GameData.Printable(pluginName), string.Equals(damaged, pluginName, StringComparison.OrdinalIgnoreCase)));
         return 2;
     }
     if (badMaster != null)
@@ -391,6 +391,7 @@ int Scan(Walk w)
     static string Utc(string made) => made.Split(' ') is [var d, var t, ..] ? $"{d} at {t} UTC" : made;
     string? result = null;
     var dead = 0;
+    var cannotCheck = 0;
     if (pluginName != null)
     {
         // Full sentences (user, 2026-11-11). The console line keeps "RESULT:" in front so scripts can find it.
@@ -398,6 +399,7 @@ int Scan(Walk w)
         var res = ResultText.ForPlugin(pluginName, verdictCounts, rows.Select(x => x.V).ToList(), onlyTypes != null);
         result = res.Text;
         dead = res.Dead;
+        cannotCheck = res.CannotCheck;
         Log.Write($"--plugin result: {verdictCounts.Values.Sum()} added, {res.Dead} dead, {res.LeftOutDead} dead left out by type, {res.LeftOut} not Reached left out by type");
     }
     var filter = onlyTypes != null ? $"the types {string.Join(", ", onlyTypes)}" : allTypes ? "every record type" : "content record types (structure such as placed references, navmeshes and keywords is left out)";
@@ -446,7 +448,7 @@ int Scan(Walk w)
     {
         Console.WriteLine();
         Console.WriteLine(result);
-        return ResultText.ExitCode(dead, rows.Count(r => r.V == Verdict.CannotCheck));
+        return ResultText.ExitCode(dead, cannotCheck);
     }
     return 0;
 }

@@ -221,6 +221,8 @@ folder if it doesn't exist.
 - **Known gaps:** a `--log` name that is a hard link of a plugin isn't recognized; a plugin whose header uses the XXXX
   size marker is refused by name, not read; `--log` given twice leaves the first file empty; `--types ""` checks
   nothing and exits 0.
+- **Console and log text:** invisible characters outside the Basic Multilingual Plane (tag characters) in a name pass
+  the console's escaping; a `--log` path with the `\\?\` prefix is refused (its colon looks like a file stream).
 - **Overrides:** links from every version of a record count.
 - **The reports** list FormIDs, EditorIDs and names from Bethesda's plugins. They're made from the user's own copy
   of the game; suggest the user doesn't post the whole files publicly.

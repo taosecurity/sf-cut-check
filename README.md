@@ -331,6 +331,10 @@ it can't find). Every error message says what to change.
 - **`--log` and plugin names.** A `--log` name that is a hard link of a plugin isn't recognized as one, so it isn't
   refused. A plugin whose header uses the XXXX size marker is refused by name, not read (the plugin reader,
   BuildKit 0.3.1, doesn't read it).
+- **Console and log text edges.** The console escapes invisible control characters in names by UTF-16 unit, so
+  invisible characters outside the Basic Multilingual Plane (tag characters) pass through unescaped. A `--log` path
+  written with the `\\?\` long-path prefix is refused, because its colon looks like an NTFS file stream; give a
+  plain path.
 - **Small edges:** `--log` given twice leaves the first file open and empty; `--types ""` checks nothing and exits
   0; `find --word` treats non-ASCII letters as word breaks (EditorIDs are ASCII).
 - **Overrides are combined.** Links from every version of a record count, so a record a later plugin stops using

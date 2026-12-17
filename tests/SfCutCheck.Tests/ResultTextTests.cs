@@ -110,6 +110,26 @@ public class ResultTextTests
     }
 
     [Fact]
+    public void CannotCheck_OfALeftOutType_IsCountedAndNamed()
+    {
+        // 2 CannotCheck records, none of them reported (their type is left out of the run): still counted, exit 3.
+        var r = ResultText.ForPlugin("MyMod.esm", Counts((Verdict.Reached, 4), (Verdict.CannotCheck, 2)), [], typesGiven: false);
+        Assert.Equal(2, r.CannotCheck);
+        Assert.Equal(3, ResultText.ExitCode(r.Dead, r.CannotCheck));
+        Assert.Contains("2 records could not be checked", r.Text);
+        Assert.Contains("2 of them are of types this run leaves out", r.Text);
+    }
+
+    [Fact]
+    public void DamagedText_NamesThePluginOrTheMasterItIsOf()
+    {
+        Assert.Equal("A.esm can't be read: its header is empty, cut short or damaged. The file was not read.", ResultText.DamagedText("A.esm", "A.esm", true));
+        var m = ResultText.DamagedText("Base.esm", "A.esm", false);
+        Assert.Contains("(it is a master of A.esm)", m);
+        Assert.DoesNotContain("or one of its masters", m);
+    }
+
+    [Fact]
     public void FindHeader_WithNoHits_HasNoDanglingSemicolon()
     {
         var h = ResultText.FindHeader("zzz", false, 0, []);

@@ -11,7 +11,7 @@ public static class ResultText
     /// the rows the run reports (code review round 2, 2026-11-27: this arithmetic was in Program.cs, untested).</summary>
     /// <param name="counts">Every record the plugin adds, by verdict (Reached included).</param>
     /// <param name="reported">The verdict of each reported row: the records that aren't Reached and whose type the run checks.</param>
-    public static (string Text, int Dead, int LeftOutDead, int LeftOut) ForPlugin(
+    public static (string Text, int Dead, int LeftOutDead, int LeftOut, int CannotCheck) ForPlugin(
         string pluginName, IReadOnlyDictionary<Verdict, int> counts, IReadOnlyCollection<Verdict> reported, bool typesGiven)
     {
         var added = counts.Values.Sum();
@@ -20,13 +20,28 @@ public static class ResultText
         var devOnly = reported.Count(v => v == Verdict.DevOnly);
         var leftOutDead = counts.GetValueOrDefault(Verdict.Orphaned) + counts.GetValueOrDefault(Verdict.Unreferenced) - dead;
         var leftOut = added - counts.GetValueOrDefault(Verdict.Reached) - reported.Count;
-        var cannot = reported.Count(v => v == Verdict.CannotCheck);
-        return (Build(pluginName, added, dead, leftOutDead, leftOut, maybe, devOnly, typesGiven, cannot), dead, leftOutDead, leftOut);
+        // Every CannotCheck record the plugin adds counts, listed or not (0.3.0): a record of a type the run leaves out
+        // could not be checked either, so the result is not a clean "nothing cut" and the exit code is 3.
+        var cannot = counts.GetValueOrDefault(Verdict.CannotCheck);
+        var cannotListed = reported.Count(v => v == Verdict.CannotCheck);
+        var text = Build(pluginName, added, dead, leftOutDead, leftOut, maybe, devOnly, typesGiven, cannot);
+        if (cannot > cannotListed && added != 0)
+        {
+            var n = cannot - cannotListed;
+            text += $" {(n == 1 ? "1 of them is" : $"{n:N0} of them are")} of {(n == 1 ? "a type" : "types")} this run leaves out, so the reports don't list {(n == 1 ? "it" : "them")}.";
+        }
+        return (text, dead, leftOutDead, leftOut, cannot);
     }
 
     /// <summary>The exit code of scan --plugin: 1 when records are dead, else 3 when some could not be checked (the result
     /// is not a clean "nothing cut"), else 0 (0.2.3).</summary>
     public static int ExitCode(int dead, int cannotCheck) => dead != 0 ? 1 : cannotCheck != 0 ? 3 : 0;
+
+    /// <summary>The error for a plugin whose header can't be read: says whether it is the plugin you named or one of its
+    /// masters (0.3.0; the old text said "it is X or one of its masters" and left the reader to guess).</summary>
+    public static string DamagedText(string damaged, string pluginName, bool isThePlugin) =>
+        $"{damaged} can't be read: its header is empty, cut short or damaged" +
+        (isThePlugin ? "" : $" (it is a master of {pluginName})") + ". The file was not read.";
 
     /// <summary>The header line of one find text: the match count, then the count per verdict (none when 0 match).</summary>
     public static string FindHeader(string text, bool word, int hits, IEnumerable<(Verdict V, int N)> byVerdict)
