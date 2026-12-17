@@ -2,10 +2,10 @@
 
   <!-- sf-cut-check (sfcutcheck before 0.1.9): read-only finder of Starfield records the game can never reach (cut content in the official
        files, dead records in a mod).
-       Mutagen.Bethesda.Starfield 0.54.4 comes through BuildKit from nuget.org (exact pin). -->
+       Mutagen.Bethesda.Starfield 0.55.0 comes through BuildKit from nuget.org (exact pin). -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net9.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>SfCutCheck</RootNamespace>
@@ -35,7 +35,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Taosecurity.Starfield.BuildKit" Version="[0.3.1]" />
+    <PackageReference Include="Taosecurity.Starfield.BuildKit" Version="[0.8.0]" />
   </ItemGroup>
 
 </Project>
