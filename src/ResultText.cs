@@ -65,11 +65,15 @@ public static class ResultText
         var listed = Math.Min(cannotListed ?? cannotCheck, cannotCheck);
         var unlisted = cannotCheck - listed;
         var one = cannotCheck == 1;
+        // The unlisted ones name the option that lists them (0.3.0, code review round 3).
+        var hint = typesGiven
+            ? $"add {(unlisted == 1 ? "its type" : "their types")} to --types to list {(unlisted == 1 ? "it" : "them")}"
+            : $"add --all-types to list {(unlisted == 1 ? "it" : "them")}";
         var listing = unlisted == 0
             ? $"the reports list {(one ? "it" : "them")} as CannotCheck"
             : listed == 0
-                ? $"the reports don't list {(one ? "it" : "them")}, because the run leaves out {(one ? "its type" : "their types")}"
-                : $"the reports list {listed:N0} of them as CannotCheck (the run leaves out the other {unlisted:N0} by type)";
+                ? $"the reports don't list {(one ? "it" : "them")}, because the run leaves out {(one ? "its type" : "their types")} ({hint})"
+                : $"the reports list {listed:N0} of them as CannotCheck (the run leaves out the other {unlisted:N0} by type; {hint})";
         var cannotText = cannotCheck == 0 ? ""
             : $" {P(cannotCheck, "record")} could not be checked, because the plugin reader couldn't read {(one ? "its links" : "their links")}; " +
               $"{listing}, and {(one ? "it" : "they")} must not be treated as cut.";

@@ -118,7 +118,8 @@ public class ResultTextTests
         Assert.Equal(3, ResultText.ExitCode(r.Dead, r.CannotCheck));
         Assert.Contains("2 records could not be checked", r.Text);
         // Code review round 1 (0.3.0): the sentence must not say the reports list them, and it names them in one place.
-        Assert.Contains("the reports don't list them, because the run leaves out their types, and they must not be treated as cut", r.Text);
+        // Code review round 3: it names the option that lists them.
+        Assert.Contains("the reports don't list them, because the run leaves out their types (add --all-types to list them), and they must not be treated as cut", r.Text);
         Assert.DoesNotContain("the reports list them as CannotCheck", r.Text);
         Assert.DoesNotContain("of them are of types", r.Text);
         // Code review round 2: none of the unchecked records is of a checked type, so no "except" on the reach sentence.
@@ -131,6 +132,7 @@ public class ResultTextTests
     {
         var r = ResultText.ForPlugin("MyMod.esm", Counts((Verdict.Reached, 4), (Verdict.CannotCheck, 2)), [], typesGiven: true);
         Assert.Contains("all of the records of the types you chose. 2 records could not be checked", r.Text);
+        Assert.Contains("(add their types to --types to list them)", r.Text);
         Assert.DoesNotContain("except the ones that could not be checked", r.Text);
     }
 
@@ -141,7 +143,7 @@ public class ResultTextTests
             [Verdict.CannotCheck], typesGiven: true);
         Assert.Equal(3, r.CannotCheck);
         Assert.Contains("3 records could not be checked", r.Text);
-        Assert.Contains("the reports list 1 of them as CannotCheck (the run leaves out the other 2 by type), and they must not be treated as cut", r.Text);
+        Assert.Contains("the reports list 1 of them as CannotCheck (the run leaves out the other 2 by type; add their types to --types to list them), and they must not be treated as cut", r.Text);
         Assert.DoesNotContain("the reports list them as CannotCheck", r.Text);
     }
 
@@ -149,7 +151,7 @@ public class ResultTextTests
     public void CannotCheck_OneLeftOut_IsSingular()
     {
         var r = ResultText.ForPlugin("MyMod.esm", Counts((Verdict.Reached, 4), (Verdict.CannotCheck, 1)), [], typesGiven: false);
-        Assert.Contains("1 record could not be checked, because the plugin reader couldn't read its links; the reports don't list it, because the run leaves out its type, and it must not be treated as cut.", r.Text);
+        Assert.Contains("1 record could not be checked, because the plugin reader couldn't read its links; the reports don't list it, because the run leaves out its type (add --all-types to list it), and it must not be treated as cut.", r.Text);
     }
 
     [Fact]

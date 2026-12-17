@@ -227,8 +227,8 @@ folder if it doesn't exist.
 - **The reports** list FormIDs, EditorIDs and names from Bethesda's plugins. They're made from the user's own copy
   of the game; suggest the user doesn't post the whole files publicly.
 - **Mutagen.Bethesda.Starfield 0.55.0** reads every official record's links; a few links point at records no plugin
-  defines. It reads script properties that 0.2.3's Mutagen 0.54.4 left out, so 0.3.0 calls about 1,900 more official
-  records Reached; see [MUTAGEN-GAPS.md](MUTAGEN-GAPS.md).
+  defines. It reads script properties that 0.2.3's Mutagen 0.54.4 left out, so 0.3.0 calls about 171,000 more official
+  records Reached (1,928 of them reported records, the rest mostly placed references inside ship interiors); see [MUTAGEN-GAPS.md](MUTAGEN-GAPS.md).
 - **Story manager nodes count whatever their conditions.** A quest under a story manager branch the game never runs
   (a disabled debug branch) is Reached, and so is what it links to.
 - **Diagnostics:** `sf-cut-check spike` prints the index size, the time, the memory, and the records it couldn't read.
