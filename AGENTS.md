@@ -24,7 +24,7 @@ Don't use it:
 ## 2. Prerequisites
 
 1. Windows 10 or 11 (x64) for the stand-alone exe; nothing else is needed, because the exe has .NET 10 inside it. Or, to build from
-   source on Windows or Linux, the .NET 10 SDK (`dotnet --version` prints 10.x).
+   source on Windows or Linux, the .NET 10 SDK or a newer one (`dotnet --list-sdks` shows a line starting `10.` or higher).
 2. Starfield installed, so its `Data` folder (the one holding `Starfield.esm`) can be read. sf-cut-check only reads it.
 3. About 3 GB of free memory. A run takes 2 to 3 minutes.
 
@@ -169,7 +169,7 @@ folder if it doesn't exist.
     `ptbr`, `zhhans`, the codes in the game's string file names, or Mutagen's names such as `German`). A plugin with
     no text in it keeps English names. It changes names only, never verdicts.
 - **The saved scan of the official files:** `%LOCALAPPDATA%\sf-cut-check\official-<key>.txt` (or the folder in the
-  `SF_CUT_CHECK_CACHE_DIR` environment variable; the old name `SFCUTCHECK_CACHE_DIR` still works in 0.2.0, its last release). Up to 0.1.8 it was
+  `SF_CUT_CHECK_CACHE_DIR` environment variable; the old name `SFCUTCHECK_CACHE_DIR` still works for now, but the new name is preferred). Up to 0.1.8 it was
   in `%LOCALAPPDATA%\sfcutcheck`, which can be deleted. It holds about 520,000 lines (FormID and tier, about 15 MB). It's safe to delete,
   and it's rebuilt when the official files' sizes or dates change, or when an sf-cut-check update brings a new
   Mutagen version (0.3.0 does).
