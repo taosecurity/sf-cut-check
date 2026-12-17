@@ -27,6 +27,10 @@ public static class TypeNames
     public static List<string> Unknown(IEnumerable<string> asked, ISet<string> known) =>
         asked.Where(a => !known.Contains(a)).ToList();
 
+    /// <summary>The message when --types holds no names at all (for example --types ",").</summary>
+    public const string EmptyMessage =
+        "--types needs at least one record type name, such as Weapon, Armor or Quest, separated by commas.";
+
     /// <summary>The message for --types names that match no record type.</summary>
     public static string Message(IReadOnlyList<string> unknown) =>
         $"unknown record type{(unknown.Count == 1 ? "" : "s")} for --types: {string.Join(", ", unknown)}. " +

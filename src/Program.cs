@@ -109,10 +109,18 @@ if (command == "why" && targets.Count == 0) { Console.Error.WriteLine($"why need
 if (command == "find" && targets.Count == 0) { Console.Error.WriteLine($"find needs some text to look for in EditorIDs\n{Usage}"); return 2; }
 
 // A --types name that is no record type says so (0.2.3), before any plugin is read, instead of "nothing to report".
+if (onlyTypes is { Count: 0 } && command is "scan" or "find")
+{
+    // "--types ," names no type at all; it used to scan nothing and print "nothing to report" (0.3.0).
+    Console.Error.WriteLine(TypeNames.EmptyMessage);
+    Log.Write($"stopped: {TypeNames.EmptyMessage}");
+    return 2;
+}
 if (onlyTypes != null && command is "scan" or "find" && TypeNames.Known() is { } knownTypes
     && TypeNames.Unknown(onlyTypes, knownTypes) is { Count: > 0 } badTypes)
 {
     Console.Error.WriteLine(TypeNames.Message(badTypes));
+    Log.Write($"stopped: {TypeNames.Message(badTypes)}");   // so a --log file says why the run stopped (0.3.0)
     return 2;
 }
 
