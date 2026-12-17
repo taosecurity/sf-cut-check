@@ -254,8 +254,8 @@ Here it is with German names and only three rows, trimmed:
     reading 18 plugins from C:\Program Files (x86)\Steam\steamapps\common\Starfield\Data (about 2 minutes for the whole official set)...
     ...
       note: some in-game names stay in English, because these plugins have no German text for them: Starfield.esm (414), ShatteredSpace.esm (5), SFBGS003.esm (1), SFBGS004.esm (1), sfta05.esm (1)
-       122.8s walk done
-    === "Supernova": 49 records; Reached 22, Maybe 10, Orphaned 11, Unreferenced 6
+       108.2s walk done
+    === "Supernova": 49 records; Reached 28, Maybe 10, Orphaned 6, Unreferenced 5
         Reached      Spell                  23AF03:Starfield.esm         AIPower_Supernova "Supernova"
         Maybe        ConstructibleObject    26AFE1:Starfield.esm         co_SMC_Engine_Reladyne_Supernova_2000  (via recipe: ConstructibleObject 26AFE1:Starfield.esm co_SMC_Engine_Reladyne_Supernova_2000)
         Orphaned     Ammunition             091157:Starfield.esm         Ammo_Supernova "Supernova-Munition"
