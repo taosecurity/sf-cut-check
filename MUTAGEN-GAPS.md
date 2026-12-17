@@ -1,43 +1,28 @@
 # What the plugin reader can't read, or doesn't tell us
 
-sf-cut-check reads plugins with Mutagen.Bethesda.Starfield 0.54.4 (https://github.com/Mutagen-Modding/Mutagen). This
-page lists what that leaves out on the official files (18 plugins from the Steam version, checked 2026-11-11), and
-what could be improved. It names FormIDs and EditorIDs only, never record contents.
+sf-cut-check reads plugins with Mutagen.Bethesda.Starfield 0.55.0 (https://github.com/Mutagen-Modding/Mutagen). This
+page lists what that leaves out on the official files (18 plugins from the Steam version, checked 2026-12-17 with
+sf-cut-check 0.3.0), and what could be improved. It names FormIDs and EditorIDs only, never record contents.
 
 Run `sf-cut-check spike` to see the same lists on your copy of the game.
 
-## 1. Records whose links can't be read (7)
+## 1. Records whose links can't be read (none)
 
-`EnumerateFormLinks()` throws on these records, all in Starfield.esm:
+Mutagen 0.55.0 reads the links of every official record: `spike` reports 0 failures. Mutagen 0.54.4 (sf-cut-check
+0.2.3 and older) threw on 7 records in Starfield.esm: Cell 000025 and the navmeshes 110AD3, 14FC69, 17FEC6, 1BA29E,
+1BA29F and 2F01CA. All 7 were inside reached cells, so none showed as CannotCheck.
 
-| Record | Error |
-|---|---|
-| Cell 000025 | ArgumentOutOfRangeException |
-| NavigationMesh 110AD3 | ArgumentOutOfRangeException |
-| NavigationMesh 14FC69 | OverflowException |
-| NavigationMesh 17FEC6 | OverflowException |
-| NavigationMesh 1BA29E | ArgumentOutOfRangeException |
-| NavigationMesh 1BA29F | OverflowException |
-| NavigationMesh 2F01CA | ArgumentOutOfRangeException |
+If a record's links ever fail again (a game update, or a mod), sf-cut-check keeps the records inside it linked, and
+the report shows the record as CannotCheck; it never calls it cut.
 
-**Effect:** small.
-- The cell probably fails because one of its navmeshes does: a cell reports its contents' links as its own.
-  sf-cut-check keeps the records inside a failed record linked, so nothing placed in Cell 000025 loses its path.
-- Navmesh links only matter for navmesh neighbours and doors.
-- All 7 records are inside reached cells, so none shows as CannotCheck in the report. If one ever does, the report
-  says so; it never calls it cut.
+## 2. Links to records no plugin defines (207, plus 11,123 expected)
 
-**To improve:** find the field that throws (it's in navmesh data) by reading one of these navmeshes with the Mutagen
-source in a debugger, then report it to Mutagen if it isn't fixed in a later version.
-
-## 2. Links to records no plugin defines (214, plus 11,065 expected)
-
-- **11,065 expected:** these links go to FormIDs below 0x800 in Starfield.esm, the engine's own hard-coded forms
+- **11,123 expected:** these links go to FormIDs below 0x800 in Starfield.esm, the engine's own hard-coded forms
   (PlayerRef 000014, built-in actor values and keywords). No plugin defines them, so they're expected.
-- **214 go elsewhere:**
+- **207 go elsewhere:**
   - 160 come from one Terran Armada cell, `SFTERAssaultShip001DestroyedCreatedExterior` (0AB27A:SFBGS050.esm), and
     point at SFBGS050 IDs that don't exist.
-  - 28 come from quests (for example UC08 and SE_TradeShip_LIST).
+  - 27 come from quests (for example UC08 and SE_TradeShip_LIST).
   - 17 come from SFBGS00D navmeshes.
   - The rest are single links: GenericBaseForm MQ_PlayerStarbornShip, SurfacePattern PatternVecteraMineVideoWorld,
     and Planet AlgorabIIPlanetData pointing into SFBGS050.
@@ -61,8 +46,15 @@ source in a debugger, then report it to Mutagen if it isn't fixed in a later ver
 3. **Script code isn't read.** Links made only inside Papyrus (`Game.GetFormFromFile`, forms found at run time) are
    invisible. Script properties are seen. A later version could scan compiled scripts for FormID constants.
 
-## 4. Fields Mutagen 0.54.4 doesn't read
+## 4. Fields the plugin reader doesn't read
 
-Mutagen 0.54.4 is known to lose some Starfield fields when writing plugins. sf-cut-check only reads, so the question is
-whether a field it skips holds a link. None of the test answers (known cut items, and items known to be in the game)
-depended on one. Check again if a known cut or reachable item comes out wrong.
+Mutagen 0.55.0 reads script properties that 0.54.4 left out (on activators and some quests, for example a ship
+vendor's list of ships). Those links are real: the game's scripts use the forms their properties name. So on the
+official files 171,406 records change verdict from 0.2.3 to 0.3.0, almost all to Reached. 169,466 are structure
+records such as placed references, 169,360 of them inside the ship interior cells of BlueprintShips-Starfield.esm,
+which the ship vendor lists now reach. 1,928 are reported records that are now Reached (most were Orphaned or
+Unreferenced), and 12 test records move from Unreferenced to Orphaned. The saved scan is rebuilt after the update,
+because its key holds the Mutagen version.
+
+Mutagen is known to lose some Starfield fields when writing plugins. sf-cut-check only reads, so the question is
+whether a field it skips holds a link. Check again if a known cut or reachable item comes out wrong.

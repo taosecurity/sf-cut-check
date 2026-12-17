@@ -4,7 +4,7 @@
 
 ### What's new
 
-sf-cut-check now runs on .NET 10, and the release zip holds one stand-alone exe with .NET 10 inside it, so you still install nothing. It reads plugins with Mutagen 0.55.0 (through BuildKit 0.8.0); the results on the official files are unchanged. Building from source needs the .NET 10 SDK. `scan --types ,` and `find --types ,` (no names at all) now stop with exit code 2 and a message, instead of scanning nothing and printing "nothing to report". `scan --plugin` now counts every record that could not be checked, and exits 3 when there is no dead record but some records were unchecked. A damaged plugin's error says whether the damaged file is the plugin you named or one of its masters. The build and test workflow runs on .NET 10, with its actions pinned by commit.
+sf-cut-check now runs on .NET 10, and the release zip holds one stand-alone exe with .NET 10 inside it, so you still install nothing. It reads plugins with Mutagen 0.55.0 (through BuildKit 0.8.0), which reads script properties that Mutagen 0.54.4 left out (on activators and some quests, for example a ship vendor's list of ships) and the 7 official records 0.54.4 couldn't read. Those links are real, so on the official files 1,928 reported records that 0.2.3 called Orphaned, Unreferenced, Maybe or DevOnly are now Reached (the report lists 21,388 records instead of 23,316), and about 169,000 placed references inside ship interiors are now reached too. The first run after the update scans the official files again, because the saved scan now remembers which Mutagen made it. Building from source needs the .NET 10 SDK. `scan --types ,` and `find --types ,` (no names at all) now stop with exit code 2 and a message, instead of scanning nothing and printing "nothing to report". `scan --plugin` now counts every record that could not be checked, and exits 3 when there is no dead record but some records were unchecked. A damaged plugin's error says whether the damaged file is the plugin you named or one of its masters. The build and test workflow runs on .NET 10, with its actions pinned by commit.
 
 ### Example
 
@@ -18,6 +18,8 @@ On 0.2.3 the same command printed "nothing to report".
 - **Empty `--types`.** A list with no names (`--types ,` or `--types ""`) is refused with exit 2 and a message. The refusal is also written to the `--log` file, as is the unknown-name refusal.
 - **CannotCheck count.** The `RESULT:` line and exit code 3 of `scan --plugin` count every CannotCheck record.
 - **Damaged plugin wording.** The error names whether the plugin or one of its masters is damaged.
+- **Saved scan from an older version.** The saved scan's key now holds the Mutagen version, so `scan --plugin` after the update doesn't reuse a scan 0.2.3 saved, which lacked the new script-property links and could call a mod's record Orphaned when it isn't.
+- **Results docs.** The README example, MUTAGEN-GAPS.md and two RESULTS.md examples show the 0.3.0 results; a Known limits line says story manager nodes count whatever their conditions.
 - **Docs.** README and AGENTS.md name the .NET 10 runtime and SDK, with no "or newer" claim, and the Known limits list the console-escaping and long-path `--log` edges.
 
 ## 0.2.3 (2026-12-10)

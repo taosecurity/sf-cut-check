@@ -26,36 +26,36 @@ For AI assistants: step-by-step instructions are in [AGENTS.md](AGENTS.md).
 
 ## Example
 
-A full scan of the Steam version (November 2026), trimmed (`...` marks lines left out):
+A full scan of the Steam version (December 2026, sf-cut-check 0.3.0), trimmed (`...` marks lines left out):
 
     > sf-cut-check scan
     reading 18 plugins from C:\Program Files (x86)\Steam\steamapps\common\Starfield\Data (about 2 minutes for the whole official set)...
-        75.1s Starfield.esm: 3,829,246 records, 14,126,274 links
-        86.9s BlueprintShips-Starfield.esm: 1,503,332 records, 9,518,206 links
+        62.6s Starfield.esm: 3,829,246 records, 14,129,009 links
+        72.4s BlueprintShips-Starfield.esm: 1,503,332 records, 9,518,206 links
         ...
-       128.3s walk done
-    records: 7,659,607; links: 41,810,130; roots: 13,794
+       109.0s walk done
+    records: 7,659,607; links: 41,813,494; roots: 13,794
         root rule start-game-quest   (Strong)      381  a quest that starts when the game starts
         root rule story-manager      (Strong)       20  a story manager event node (the game runs these on events)
         root rule world              (Strong)      554  a worldspace that isn't developer content
         ...
-        root rule ship-technician    (Strong)      558  a ship builder recipe a reached ship technician offers (its only conditions are a VendorSM_ keyword the technician carries, and maybe the player's level)
+        root rule ship-technician    (Strong)      482  a ship builder recipe a reached ship technician offers (its only conditions are a VendorSM_ keyword the technician carries, and maybe the player's level)
 
     all records by verdict:
-        Reached        6,970,818
-        Maybe             22,473
-        DevOnly          126,675
-        Orphaned         488,432
-        Unreferenced      51,209
+        Reached        7,142,212
+        Maybe             22,396
+        DevOnly          126,673
+        Orphaned         317,842
+        Unreferenced      50,484
 
-    reported (not Reached, content types only): 23,316
+    reported (not Reached, content types only): 21,388
         type                            Maybe  DevOnly  Orphaned    Unref  Cannot
         Static                            107      223       301    2,583       0
-        ConstructibleObject             2,840        0         0        0       0
-        PackIn                            326      109       346    1,896       0
-        Npc                                56        9       715      478       0
+        ConstructibleObject             2,834        0         0        0       0
+        PackIn                            326      109       344    1,896       0
+        Npc                                56        9       413      359       0
         ...
-        ... and 105 more types (5,330 records): see report.html
+        ... and 104 more types (4,569 records): see report.html
 
     reports:
         ...\out\scan\report.csv
@@ -311,6 +311,8 @@ it can't find). Every error message says what to change.
   time) looks unused. Script *properties* are read, so most scripted content is found. When a script is the only
   plausible way something is given, the record is usually Maybe rather than Orphaned.
 - **Every scene and topic inside a running quest counts as used**, even ones whose conditions can never be met.
+- **Story manager nodes count as used whatever their conditions.** A quest under a story manager branch the game
+  never runs (a disabled debug branch) comes out Reached, and so does what it links to.
 - **Interior cells are reached only through links.** An interior that only a script loads by its ID, or only the
   ship builder or an outpost uses, comes out Orphaned or Maybe.
 - **`scan --plugin` doesn't apply rule `ship-technician` when it uses the saved scan.** The saved scan keeps the
@@ -338,8 +340,8 @@ it can't find). Every error message says what to change.
 - **Small edges:** `--log` given twice leaves the first file open and empty; `find --word` treats non-ASCII letters as word breaks (EditorIDs are ASCII).
 - **Overrides are combined.** Links from every version of a record count, so a record a later plugin stops using
   still counts as used.
-- It reads plugins with Mutagen.Bethesda.Starfield 0.55.0. A handful of official records can't be read (they show as
-  CannotCheck or are left out of the walk). [MUTAGEN-GAPS.md](MUTAGEN-GAPS.md) lists them.
+- It reads plugins with Mutagen.Bethesda.Starfield 0.55.0, which reads every official record's links; a few links
+  point at records no plugin defines. [MUTAGEN-GAPS.md](MUTAGEN-GAPS.md) lists them.
 - **The saved scan's folder can be relative.** When `SF_CUT_CHECK_CACHE_DIR` holds a relative path, it's used as
   given, so it depends on the folder you run the tool from. With no `%LOCALAPPDATA%` (for example Linux with no
   `HOME`) and no cache variable, the saved scan goes to an `sf-cut-check` folder inside the current folder. Set the

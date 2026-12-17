@@ -170,7 +170,7 @@ folder if it doesn't exist.
     no text in it keeps English names. It changes names only, never verdicts.
 - **The saved scan of the official files:** `%LOCALAPPDATA%\sf-cut-check\official-<key>.txt` (or the folder in the
   `SF_CUT_CHECK_CACHE_DIR` environment variable; the old name `SFCUTCHECK_CACHE_DIR` still works in 0.2.0, its last release). Up to 0.1.8 it was
-  in `%LOCALAPPDATA%\sfcutcheck`, which can be deleted. It holds about 700,000 lines (FormID and tier, about 22 MB). It's safe to delete,
+  in `%LOCALAPPDATA%\sfcutcheck`, which can be deleted. It holds about 520,000 lines (FormID and tier, about 15 MB). It's safe to delete,
   and it's rebuilt when the official files' sizes or dates change.
 
 ## 7. Outputs
@@ -225,7 +225,10 @@ folder if it doesn't exist.
 - **Overrides:** links from every version of a record count.
 - **The reports** list FormIDs, EditorIDs and names from Bethesda's plugins. They're made from the user's own copy
   of the game; suggest the user doesn't post the whole files publicly.
-- **Mutagen.Bethesda.Starfield 0.55.0** can't read a handful of official records; see
-  [MUTAGEN-GAPS.md](MUTAGEN-GAPS.md).
+- **Mutagen.Bethesda.Starfield 0.55.0** reads every official record's links; a few links point at records no plugin
+  defines. It reads script properties that 0.2.3's Mutagen 0.54.4 left out, so 0.3.0 calls about 1,900 more official
+  records Reached; see [MUTAGEN-GAPS.md](MUTAGEN-GAPS.md).
+- **Story manager nodes count whatever their conditions.** A quest under a story manager branch the game never runs
+  (a disabled debug branch) is Reached, and so is what it links to.
 - **Diagnostics:** `sf-cut-check spike` prints the index size, the time, the memory, and the records it couldn't read.
 - **Starfield only.**

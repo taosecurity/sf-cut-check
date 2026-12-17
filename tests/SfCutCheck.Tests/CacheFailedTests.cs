@@ -135,6 +135,21 @@ public sealed class CacheFailedTests : IDisposable
         Assert.Null(OfficialCache.TryLoad(cacheDir, dir, [OfficialName]));   // an unknown mark: rebuilt, not guessed
     }
 
+    [Fact]
+    public void ScanSavedByAnotherMutagenIsScannedAgain()
+    {
+        // 0.3.0: Mutagen 0.55.0 reads script properties 0.54.4 left out (171,406 official verdicts changed), so after an
+        // update from 0.2.3 the saved scan must be rebuilt, not reused. The key holds the reader's version.
+        Assert.Equal(typeof(Weapon).Assembly.GetName().Version!.ToString(), OfficialCache.ReaderVersion);
+        var oldKey = OfficialCache.KeyFor(dir, [OfficialName], "0.54.4.0");
+        Assert.NotEqual(oldKey, OfficialCache.KeyFor(dir, [OfficialName]));
+        SaveAndLoad();
+        Assert.Contains($"Mutagen {OfficialCache.ReaderVersion}", File.ReadLines(Directory.GetFiles(cacheDir, "official-*.txt").Single()).Take(3).Last());
+        // The same file under the key an older reader made is not found: the scan runs again.
+        File.Move(Directory.GetFiles(cacheDir, "official-*.txt").Single(), Path.Combine(cacheDir, $"official-{oldKey}.txt"));
+        Assert.Null(OfficialCache.TryLoad(cacheDir, dir, [OfficialName]));
+    }
+
     public void Dispose()
     {
         try { Directory.Delete(dir, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }

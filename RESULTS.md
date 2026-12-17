@@ -33,8 +33,8 @@ hands it out.
 **Examples:**
 - The outpost solar array ("Solar Array") is reached only through its building recipe. It's in the game, built
   from the outpost menu.
-- `ArtifactPowerGravDash_Spell`, the Starborn power Grav Dash. The game checks whether you have it, but no record in
-  the files gives it: a script does.
+- `BackgroundSculptor`, the Sculptor background. Dialogue checks whether you have it, but no record in the files
+  gives it: you pick it when you make your character.
 
 **In the game:** most Maybe records are in the game. Treat Maybe as "probably fine; check before calling it cut".
 
@@ -46,7 +46,8 @@ your recipes and craftable items is expected.
 **What it means:** it's reached only from Bethesda's test and debug areas: cells whose names say `QA`, `Test`,
 `Debug` or `zz`, which players can't walk into in normal play.
 
-**Example:** `AmmoPlaceholderBullet`, placed only in the `QASmoke` test cell, a developer test room.
+**Example:** `Debug_TestBurstActivator` ("Test Animated Particle Burst"), placed only in the `QASmoke` test cell, a
+developer test room.
 
 **In the game:** not in normal play. You could visit a test cell with the console (`coc QASmoke`), but it's a
 workshop, not content.

@@ -2,11 +2,12 @@
 // time (user's test, 2026-11-11: "I asked to check one esm and it's doing the whole set again").
 //
 // What's saved: every official record the walk did NOT reach strongly, with its tier (Weak, Dev or None). Every other
-// record an official plugin defines counts as Strong. That's about 700,000 lines instead of 7.6 million. Since 0.2.0
+// record an official plugin defines counts as Strong. That's about 520,000 lines instead of 7.6 million. Since 0.2.0
 // (FormatVersion 2) it also lists the records Mutagen couldn't read, so they're CannotCheck there as in a full read.
 //
-// When it's used: the key is each official plugin's name, size and modified time, plus the tool's rules version. A
-// Starfield patch, or adding or removing a Creation, changes the key, and the scan runs again by itself.
+// When it's used: the key is each official plugin's name, size and modified time, plus the tool's rules version, the
+// file format and (since 0.3.0) the Mutagen version that read the plugins. A Starfield patch, adding or removing a
+// Creation, or a tool update with a new Mutagen changes the key, and the scan runs again by itself.
 //
 // One known gap: a tier that a mod raises doesn't flow through official records the mod doesn't override, so a mod that
 // revives an unused official chain can get a false Orphaned. Check such a mod with `--no-cache` (a full read).
@@ -88,10 +89,19 @@ public sealed class OfficialCache
         return $"note: the saved scan of older versions in {old} isn't used any more; you can delete that folder.";
     }
 
+    /// <summary>The plugin reader's version (Mutagen.Bethesda.Starfield), part of the key since 0.3.0: a newer Mutagen can
+    /// read links an older one missed (0.55.0 reads script properties 0.54.4 left out, which changed 171,406 official
+    /// verdicts), so a scan saved by another reader is scanned again, never reused.</summary>
+    public static readonly string ReaderVersion = typeof(Mutagen.Bethesda.Starfield.Weapon).Assembly.GetName().Version?.ToString() ?? "unknown";
+
     /// <summary>The key for the official plugins as they are on disk now.</summary>
-    public static string KeyFor(string dataDir, IReadOnlyList<string> officialPlugins)
+    public static string KeyFor(string dataDir, IReadOnlyList<string> officialPlugins) => KeyFor(dataDir, officialPlugins, ReaderVersion);
+
+    /// <summary>The key as a given plugin reader version would make it (tests compare readers).</summary>
+    public static string KeyFor(string dataDir, IReadOnlyList<string> officialPlugins, string readerVersion)
     {
-        var sb = new StringBuilder(RulesVersion).Append('\n').Append("format ").Append(FormatVersion).Append('\n');
+        var sb = new StringBuilder(RulesVersion).Append('\n').Append("format ").Append(FormatVersion).Append('\n')
+            .Append("reader ").Append(readerVersion).Append('\n');
         foreach (var p in officialPlugins)
         {
             var fi = new FileInfo(Path.Combine(dataDir, p));
@@ -171,7 +181,7 @@ public sealed class OfficialCache
             {
                 wtr.WriteLine("# sf-cut-check: saved scan of the official files. Safe to delete; it's rebuilt when needed.");
                 wtr.WriteLine($"# made {MadeUtc}");
-                wtr.WriteLine($"# {RulesVersion}; format {FormatVersion}; plugins: {string.Join(", ", officialPlugins)}");
+                wtr.WriteLine($"# {RulesVersion}; format {FormatVersion}; Mutagen {ReaderVersion}; plugins: {string.Join(", ", officialPlugins)}");
                 wtr.WriteLine("# records not strongly reached (every other official record is): FormKey<TAB>tier");
                 foreach (var (k, t) in notStrong.OrderBy(kv => kv.Key.ToString(), StringComparer.Ordinal))
                     wtr.WriteLine($"{k}\t{(t == Tier.None ? "None" : t.ToString())}");
