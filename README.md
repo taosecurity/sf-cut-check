@@ -79,7 +79,7 @@ shipped is gone in 0.2.0, so scripts must run `sf-cut-check.exe`.
 
 **Stand-alone exe (Windows 10 or 11, x64):**
 
-1. Download `sf-cut-check-0.2.3-win-x64.zip` and its `.sha256` file from the
+1. Download `sf-cut-check-0.3.0-win-x64.zip` and its `.sha256` file from the
    [releases page](https://github.com/taosecurity/sf-cut-check/releases).
 2. Right-click the zip, choose **Extract All...**, and pick a folder, for example `C:\Tools\sf-cut-check`.
 3. Open a command prompt in that folder: open the folder in File Explorer, click the address bar at the top, type
@@ -88,12 +88,12 @@ shipped is gone in 0.2.0, so scripts must run `sf-cut-check.exe`.
 
        sf-cut-check --version
 
-Nothing else is needed: .NET is built into the exe.
+Nothing else is needed: the exe has .NET 10 inside it, so you don't install .NET.
 
 To check that the zip is the one that was published, run this in the folder you downloaded it to, and compare the
 hash it prints with the one in the `.sha256` file:
 
-    certutil -hashfile sf-cut-check-0.2.3-win-x64.zip SHA256
+    certutil -hashfile sf-cut-check-0.3.0-win-x64.zip SHA256
 
 **The exe isn't code-signed.** The first time you run it, Windows SmartScreen may show "Windows protected your PC".
 Click **More info**, then **Run anyway**. Some antivirus tools are also wary of unsigned single-file .NET programs,
@@ -101,7 +101,7 @@ because that packaging unpacks itself when it runs. To be sure you have the file
 `certutil` hash above with the `.sha256` file on the release page. Or skip the exe and build it yourself from the
 source (below).
 
-**From source (Windows or Linux, .NET SDK 9.0 or later):**
+**From source (Windows or Linux, .NET 10 SDK):**
 
     git clone https://github.com/taosecurity/sf-cut-check
     cd sf-cut-check
@@ -250,7 +250,7 @@ Maybe and DevOnly rows). `--word` matches whole words only (`--word cut` finds `
 Here it is with German names and only three rows, trimmed:
 
     > sf-cut-check find Supernova --language de --max 3
-    sf-cut-check 0.2.3 by Richard Bejtlich - GPL-3.0 - https://github.com/taosecurity/sf-cut-check
+    sf-cut-check 0.3.0 by Richard Bejtlich - GPL-3.0 - https://github.com/taosecurity/sf-cut-check
     reading 18 plugins from C:\Program Files (x86)\Steam\steamapps\common\Starfield\Data (about 2 minutes for the whole official set)...
     ...
       note: some in-game names stay in English, because these plugins have no German text for them: Starfield.esm (414), ShatteredSpace.esm (5), SFBGS003.esm (1), SFBGS004.esm (1), sfta05.esm (1)
@@ -330,16 +330,15 @@ it can't find). Every error message says what to change.
   counts its links as uses (`--log` records it).
 - **`--log` and plugin names.** A `--log` name that is a hard link of a plugin isn't recognized as one, so it isn't
   refused. A plugin whose header uses the XXXX size marker is refused by name, not read (the plugin reader,
-  BuildKit 0.3.1, doesn't read it).
+  BuildKit 0.8.0, doesn't read it).
 - **Console and log text edges.** The console escapes invisible control characters in names by UTF-16 unit, so
   invisible characters outside the Basic Multilingual Plane (tag characters) pass through unescaped. A `--log` path
   written with the `\\?\` long-path prefix is refused, because its colon looks like an NTFS file stream; give a
   plain path.
-- **Small edges:** `--log` given twice leaves the first file open and empty; `--types ""` checks nothing and exits
-  0; `find --word` treats non-ASCII letters as word breaks (EditorIDs are ASCII).
+- **Small edges:** `--log` given twice leaves the first file open and empty; `find --word` treats non-ASCII letters as word breaks (EditorIDs are ASCII).
 - **Overrides are combined.** Links from every version of a record count, so a record a later plugin stops using
   still counts as used.
-- It reads plugins with Mutagen.Bethesda.Starfield 0.54.4. A handful of official records can't be read (they show as
+- It reads plugins with Mutagen.Bethesda.Starfield 0.55.0. A handful of official records can't be read (they show as
   CannotCheck or are left out of the walk). [MUTAGEN-GAPS.md](MUTAGEN-GAPS.md) lists them.
 - **The saved scan's folder can be relative.** When `SF_CUT_CHECK_CACHE_DIR` holds a relative path, it's used as
   given, so it depends on the folder you run the tool from. With no `%LOCALAPPDATA%` (for example Linux with no

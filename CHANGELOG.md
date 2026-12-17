@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.3.0 (unreleased)
+
+### What's new
+
+sf-cut-check now runs on .NET 10, and the release zip holds one stand-alone exe with .NET 10 inside it, so you still install nothing. It reads plugins with Mutagen 0.55.0 (through BuildKit 0.8.0); the results on the official files are unchanged. Building from source needs the .NET 10 SDK. `scan --types ,` and `find --types ,` (no names at all) now stop with exit code 2 and a message, instead of scanning nothing and printing "nothing to report". `scan --plugin` now counts every record that could not be checked, and exits 3 when there is no dead record but some records were unchecked. A damaged plugin's error says whether the damaged file is the plugin you named or one of its masters. The build and test workflow runs on .NET 10, with its actions pinned by commit.
+
+### Example
+
+    > sf-cut-check scan --plugins ExampleMod.esm --types ,
+    --types needs at least one record type name, such as Weapon, Armor or Quest, separated by commas.
+
+On 0.2.3 the same command printed "nothing to report".
+
+### Fixes
+
+- **Empty `--types`.** A list with no names (`--types ,` or `--types ""`) is refused with exit 2 and a message. The refusal is also written to the `--log` file, as is the unknown-name refusal.
+- **CannotCheck count.** The `RESULT:` line and exit code 3 of `scan --plugin` count every CannotCheck record.
+- **Damaged plugin wording.** The error names whether the plugin or one of its masters is damaged.
+- **Docs.** README and AGENTS.md name the .NET 10 runtime and SDK, with no "or newer" claim, and the Known limits list the console-escaping and long-path `--log` edges.
+
 ## 0.2.3 (2026-12-10)
 
 ### What's new
