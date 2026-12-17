@@ -117,7 +117,28 @@ public class ResultTextTests
         Assert.Equal(2, r.CannotCheck);
         Assert.Equal(3, ResultText.ExitCode(r.Dead, r.CannotCheck));
         Assert.Contains("2 records could not be checked", r.Text);
-        Assert.Contains("2 of them are of types this run leaves out", r.Text);
+        // Code review round 1 (0.3.0): the sentence must not say the reports list them, and it names them in one place.
+        Assert.Contains("the reports don't list them, because the run leaves out their types, and they must not be treated as cut", r.Text);
+        Assert.DoesNotContain("the reports list them as CannotCheck", r.Text);
+        Assert.DoesNotContain("of them are of types", r.Text);
+    }
+
+    [Fact]
+    public void CannotCheck_SomeListedSomeLeftOut_SaysWhichAreListed()
+    {
+        var r = ResultText.ForPlugin("MyMod.esm", Counts((Verdict.Reached, 4), (Verdict.CannotCheck, 3)),
+            [Verdict.CannotCheck], typesGiven: true);
+        Assert.Equal(3, r.CannotCheck);
+        Assert.Contains("3 records could not be checked", r.Text);
+        Assert.Contains("the reports list 1 of them as CannotCheck (the run leaves out the other 2 by type), and they must not be treated as cut", r.Text);
+        Assert.DoesNotContain("the reports list them as CannotCheck", r.Text);
+    }
+
+    [Fact]
+    public void CannotCheck_OneLeftOut_IsSingular()
+    {
+        var r = ResultText.ForPlugin("MyMod.esm", Counts((Verdict.Reached, 4), (Verdict.CannotCheck, 1)), [], typesGiven: false);
+        Assert.Contains("1 record could not be checked, because the plugin reader couldn't read its links; the reports don't list it, because the run leaves out its type, and it must not be treated as cut.", r.Text);
     }
 
     [Fact]

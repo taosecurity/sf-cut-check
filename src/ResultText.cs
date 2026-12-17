@@ -24,12 +24,7 @@ public static class ResultText
         // could not be checked either, so the result is not a clean "nothing cut" and the exit code is 3.
         var cannot = counts.GetValueOrDefault(Verdict.CannotCheck);
         var cannotListed = reported.Count(v => v == Verdict.CannotCheck);
-        var text = Build(pluginName, added, dead, leftOutDead, leftOut, maybe, devOnly, typesGiven, cannot);
-        if (cannot > cannotListed && added != 0)
-        {
-            var n = cannot - cannotListed;
-            text += $" {(n == 1 ? "1 of them is" : $"{n:N0} of them are")} of {(n == 1 ? "a type" : "types")} this run leaves out, so the reports don't list {(n == 1 ? "it" : "them")}.";
-        }
+        var text = Build(pluginName, added, dead, leftOutDead, leftOut, maybe, devOnly, typesGiven, cannot, cannotListed);
         return (text, dead, leftOutDead, leftOut, cannot);
     }
 
@@ -58,14 +53,25 @@ public static class ResultText
     /// it isn't 0, the line says "all of its content records" (or "of the types you chose"), not "all of them", since
     /// the Maybe and test-cell counts that follow cover only the reported records (code review round 2).</param>
     /// <param name="typesGiven">True when --types chose the record types.</param>
-    public static string Build(string pluginName, int added, int dead, int leftOutDead, int leftOut, int maybe, int devOnly, bool typesGiven, int cannotCheck = 0)
+    /// <param name="cannotCheck">Every CannotCheck record the plugin adds, listed or not.</param>
+    /// <param name="cannotListed">The CannotCheck records the reports list (the rest are of types the run leaves out);
+    /// null means all of them. The sentence says which are listed (0.3.0, code review round 1).</param>
+    public static string Build(string pluginName, int added, int dead, int leftOutDead, int leftOut, int maybe, int devOnly, bool typesGiven, int cannotCheck = 0, int? cannotListed = null)
     {
         // A plugin with only overrides adds nothing of its own, so there is nothing to check (0.2.2).
         if (added == 0)
             return $"RESULT: {pluginName} adds no records of its own (it only changes records that other plugins add), so there is nothing to check.";
+        var listed = Math.Min(cannotListed ?? cannotCheck, cannotCheck);
+        var unlisted = cannotCheck - listed;
+        var one = cannotCheck == 1;
+        var listing = unlisted == 0
+            ? $"the reports list {(one ? "it" : "them")} as CannotCheck"
+            : listed == 0
+                ? $"the reports don't list {(one ? "it" : "them")}, because the run leaves out {(one ? "its type" : "their types")}"
+                : $"the reports list {listed:N0} of them as CannotCheck (the run leaves out the other {unlisted:N0} by type)";
         var cannotText = cannotCheck == 0 ? ""
-            : $" {P(cannotCheck, "record")} could not be checked, because the plugin reader couldn't read {(cannotCheck == 1 ? "its links" : "their links")}; " +
-              $"the reports list {(cannotCheck == 1 ? "it" : "them")} as CannotCheck, and {(cannotCheck == 1 ? "it" : "they")} must not be treated as cut.";
+            : $" {P(cannotCheck, "record")} could not be checked, because the plugin reader couldn't read {(one ? "its links" : "their links")}; " +
+              $"{listing}, and {(one ? "it" : "they")} must not be treated as cut.";
         var leftOutText = leftOutDead == 0 ? ""
             : typesGiven
                 ? $" The run leaves out {P(leftOutDead, "record")} that nothing in the game reaches, because {(leftOutDead == 1 ? "its type isn't" : "their types aren't")} in --types."

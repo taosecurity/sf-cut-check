@@ -15,6 +15,7 @@
 // Why the answers match a full read: an official record can't link to a mod's records, so a mod's record is reached
 // only through the mod itself (its own roots, or its versions of official records, which start from the official
 // record's saved tier) or through its non-official masters, which are read in full. Tests compare both ways.
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using Mutagen.Bethesda.Plugins;
@@ -91,8 +92,16 @@ public sealed class OfficialCache
 
     /// <summary>The plugin reader's version (Mutagen.Bethesda.Starfield), part of the key since 0.3.0: a newer Mutagen can
     /// read links an older one missed (0.55.0 reads script properties 0.54.4 left out, which changed 171,406 official
-    /// verdicts), so a scan saved by another reader is scanned again, never reused.</summary>
-    public static readonly string ReaderVersion = typeof(Mutagen.Bethesda.Starfield.Weapon).Assembly.GetName().Version?.ToString() ?? "unknown";
+    /// verdicts), so a scan saved by another reader is scanned again, never reused. It is the package version (with any
+    /// prerelease tag such as -fixes.31), not the assembly version, which is 0.55.0.0 for every 0.55.0 build.</summary>
+    public static readonly string ReaderVersion = ReadReaderVersion();
+
+    static string ReadReaderVersion()
+    {
+        var asm = typeof(Mutagen.Bethesda.Starfield.Weapon).Assembly;
+        return asm.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>()?.InformationalVersion
+            ?? asm.GetName().Version?.ToString() ?? "unknown";
+    }
 
     /// <summary>The key for the official plugins as they are on disk now.</summary>
     public static string KeyFor(string dataDir, IReadOnlyList<string> officialPlugins) => KeyFor(dataDir, officialPlugins, ReaderVersion);

@@ -14,6 +14,7 @@ using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Binary.Parameters;
 using Mutagen.Bethesda.Starfield;
 using Noggog;
+using System.Reflection;
 using SfCutCheck;
 using Xunit;
 
@@ -140,7 +141,12 @@ public sealed class CacheFailedTests : IDisposable
     {
         // 0.3.0: Mutagen 0.55.0 reads script properties 0.54.4 left out (171,406 official verdicts changed), so after an
         // update from 0.2.3 the saved scan must be rebuilt, not reused. The key holds the reader's version.
-        Assert.Equal(typeof(Weapon).Assembly.GetName().Version!.ToString(), OfficialCache.ReaderVersion);
+        // The package version, prerelease tag included (code review round 1): every 0.55.0 build has assembly version
+        // 0.55.0.0, so that alone wouldn't tell 0.55.0 from 0.55.0-fixes.31.
+        Assert.Equal(typeof(Weapon).Assembly.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>()!.InformationalVersion,
+            OfficialCache.ReaderVersion);
+        Assert.StartsWith("0.55.0", OfficialCache.ReaderVersion);
+        Assert.NotEqual(OfficialCache.KeyFor(dir, [OfficialName], "0.55.0-fixes.31"), OfficialCache.KeyFor(dir, [OfficialName]));
         var oldKey = OfficialCache.KeyFor(dir, [OfficialName], "0.54.4.0");
         Assert.NotEqual(oldKey, OfficialCache.KeyFor(dir, [OfficialName]));
         SaveAndLoad();
