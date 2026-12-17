@@ -108,7 +108,7 @@ source (below).
     dotnet build src -c Release
     dotnet test tests/SfCutCheck.Tests
 
-The program is then `src/bin/Release/net9.0/sf-cut-check` (`.exe` on Windows).
+The program is then `src/bin/Release/net10.0/sf-cut-check` (`.exe` on Windows).
 
 ## Words used here
 

@@ -56,7 +56,7 @@ Pick one. Files come from https://github.com/taosecurity/sf-cut-check/releases (
        dotnet build src -c Release
        dotnet test tests/SfCutCheck.Tests
 
-   The program is then `src/bin/Release/net9.0/sf-cut-check` (`sf-cut-check.exe` on Windows). The tests need no game
+   The program is then `src/bin/Release/net10.0/sf-cut-check` (`sf-cut-check.exe` on Windows). The tests need no game
    files: 256 pass.
 
 ## 4. Prove the install works

@@ -27,10 +27,10 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
-          dotnet-version: "9.0.321"   # pinned: the stand-alone lock file names the SDK's ILLink version
+          dotnet-version: "10.0.405"   # pinned: the stand-alone lock file names the SDK's ILLink version
       - name: Restore (lock files must match)
         run: dotnet restore tests/SfCutCheck.Tests/SfCutCheck.Tests.csproj --locked-mode
       - name: Tests
@@ -48,10 +48,10 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
-          dotnet-version: "9.0.321"
+          dotnet-version: "10.0.405"
       - name: Tag, project version and CHANGELOG agree
         run: |
           version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/sfcutcheck.csproj)
