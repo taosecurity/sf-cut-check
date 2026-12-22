@@ -57,7 +57,7 @@ Pick one. Files come from https://github.com/taosecurity/sf-cut-check/releases (
        dotnet test tests/SfCutCheck.Tests
 
    The program is then `src/bin/Release/net10.0/sf-cut-check` (`sf-cut-check.exe` on Windows). The tests need no game
-   files: 315 pass.
+   files, and all of them pass.
 
 ## 4. Prove the install works
 
@@ -224,6 +224,8 @@ folder if it doesn't exist.
   plugin and the record (for a cell of a worldspace, only the plugin).
 - **Later versions:** a later whole version of an unreadable record decides. A later partial form doesn't, and neither
   does a later version of a cell whose location or linked references couldn't be read.
+- **A missing official record:** with the saved scan, what belongs to an official FormID that doesn't exist (such as a
+  form list that joins a missing official list) counts as reached; `--no-cache` gives the right answer.
 - **Known gaps:** a `--log` name that is a hard link of a plugin isn't recognized; `--log` given twice leaves
   the first file empty.
 - **Long-path log names:** a `--log` path with the `\\?\` prefix is refused (its colon looks like a file stream).

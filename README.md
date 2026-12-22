@@ -336,7 +336,9 @@ it can't find). Every error message says what to change or what stopped the run.
 - **Some rare cases aren't handled:** a record a mod adds with an official plugin's FormKey (injected by hand in
   xEdit) is treated as a starting point; a condition the reader can't read counts its links as uses (`--log` records
   it). A record that couldn't be read stays CannotCheck when the later version is a partial form (one that holds only
-  some fields), or when it is a cell whose location or linked references couldn't be read.
+  some fields), or when it is a cell whose location or linked references couldn't be read. With the saved scan, a record that
+  belongs to an official record that doesn't exist (such as a form list that joins a missing official list) counts as
+  reached; `--no-cache` gives the right answer.
 - **`--log` and plugin names.** A `--log` name that is a hard link of a plugin isn't recognized as one, so it isn't
   refused.
 - **Long-path `--log` names.** A `--log` path written with the `\\?\` long-path prefix is refused, because its colon

@@ -49,6 +49,9 @@ public sealed class RefIndex
     public readonly HashSet<int> CellFieldFailedIds = new();
     public int CellFieldFailures;
 
+    /// <summary>How many records couldn't be read, in whole or in part, for the note. A cell can be in both sets.</summary>
+    public int UnreadableCount => FailedIds.Union(CellFieldFailedIds).Count();
+
     void CellFieldFailed(FormKey key, int self, string field, Exception e)
     {
         CellFieldFailures++;
@@ -320,6 +323,7 @@ public sealed class RefIndex
             var path = game.Locate(p);
             Log.Write($"plugin {p}: {(path == null ? "not found in the Data folder" : Log.Describe(path))}");
             IStarfieldModGetter? mod;
+            Reading = p;
             // BuildKit 0.3.1 refuses a plugin whose master list holds a path instead of a file name (security fix).
             try { mod = game.TryOpen(p); }
             catch (Exception e) when (e is InvalidDataException or EndOfStreamException or ArgumentException or IOException or Mutagen.Bethesda.Plugins.Exceptions.MalformedDataException)
@@ -337,7 +341,6 @@ public sealed class RefIndex
                 continue;
             }
             ix.PluginsRead.Add(p);
-            Reading = p;
             long n = 0, before = ix.EdgeCount, fallbacks = 0, translated = 0;
             // A plugin that isn't localized keeps its names in the record, in whatever language its author wrote, so
             // its names aren't counted as "kept in English" (0.1.9 review).
@@ -387,6 +390,8 @@ public sealed class RefIndex
                     catch (Exception e) { ix.NameFailures++; if (ix.NameFailures <= 5) Log.Write($"name of {r.FormKey} ({type}) unreadable: {e.GetType().Name}: {e.Message}"); }
                 }
                 try { if (Rules.RootOf(r) is { } rule) ix.Roots.Add((self, rule)); }
+                // Past a quest whose start flag can't be read, all that only the quest uses would look unused.
+                catch (Exception e) when (r is IQuestGetter) { throw RecordException.Enrich(e, r); }
                 catch (Exception e) { ix.Unreadable(r.FormKey, self, type, e); }
                 if (r is IConstructibleObjectGetter cobj)
                 {

@@ -86,8 +86,13 @@ public sealed class Walk
                 if (tier == Tier.Strong) PromoteTechnicianRecipes(queue);
             } while (queue.Count > 0);
         }
-        // The counts the screen and the reports show. They are logged here, not when the index is built, because only the
-        // walk knows which recipes count under ship-technician instead of recipe (0.3.2).
+    }
+
+    /// <summary>Logs the counts the screen and the reports show. The walk logs them, not the index, because only the walk
+    /// knows which recipes count under ship-technician instead of recipe (0.3.2).</summary>
+    public void LogRoots()
+    {
+        var ix = Index;
         foreach (var g in ix.Roots.GroupBy(r => r.Rule).OrderBy(g => g.Key.Tier))
             Log.Write($"root rule {g.Key.Name}: {ResultText.P(RootCount(g.Key), "root")}");
         if (ix.TechnicianGates.Count > 0)

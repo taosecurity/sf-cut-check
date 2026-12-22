@@ -205,6 +205,20 @@ public sealed class CacheTechnicianTests : IDisposable
         Assert.Equal(counts.Length, counts.Select(c => c.Rule).Distinct().Count());
     }
 
+    [Fact]
+    public void TheFirstRunLogsOnlyTheCountsOfTheMod()
+    {
+        // 0.3.2, code review round 3: a run that also scans the official files logged their counts too, without saying so.
+        var official = new StarfieldMod(ModKey.FromFileName("Starfield.esm"), StarfieldRelease.Starfield);
+        official.ConstructibleObjects.AddNew("SCT_RecipeOfTheGame");
+        official.WriteToBinary(Path.Combine(dir, "Starfield.esm"), new BinaryWriteParameters());
+        var (_, log) = Scan("--plugin", Path.Combine(dir, ModName));
+        Assert.Contains(log, l => l.Contains("saved the official scan to"));
+        var counts = LogCounts(log);
+        Assert.Contains(("recipe", 3), counts);
+        Assert.Equal(counts.Length, counts.Select(c => c.Rule).Distinct().Count());
+    }
+
     public void Dispose()
     {
         try { Directory.Delete(dir, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }

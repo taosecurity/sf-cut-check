@@ -8,6 +8,8 @@
 //   SCT_EffectBroken  before a good magic effect
 using System.Buffers.Binary;
 using System.Diagnostics;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using System.Text;
 using BuildKit;
 using Mutagen.Bethesda;
@@ -407,6 +409,69 @@ public sealed class UnreadableRecordTests : IDisposable
         Assert.True(exit == 2, text);
         Assert.Contains($"sf-cut-check stopped while reading {Name}: ", text);
         Assert.DoesNotContain(keys[edid].ToString(), text);
+    }
+
+    [Fact]
+    public void AFileThatMayNotBeReadIsTheOneNamed()
+    {
+        // 0.3.2, code review round 3: the message named the plugin read before it.
+        var path = Path.Combine(data, Name);
+        (int Exit, string Output) RunDenied()
+        {
+            Assert.Throws<UnauthorizedAccessException>(() => File.ReadAllBytes(path));
+            return Run("scan", "--data", data, "--plugins", $"Starfield.esm,{Name}", "--out", Path.Combine(root, "out"));
+        }
+        (int Exit, string Output) result;
+        if (OperatingSystem.IsWindows())
+        {
+            var file = new FileInfo(path);
+            var rule = new FileSystemAccessRule(WindowsIdentity.GetCurrent().User!, FileSystemRights.ReadData, AccessControlType.Deny);
+            var acl = file.GetAccessControl();
+            acl.AddAccessRule(rule);
+            file.SetAccessControl(acl);
+            try { result = RunDenied(); }
+            finally { acl.RemoveAccessRule(rule); file.SetAccessControl(acl); }
+        }
+        else
+        {
+            File.SetUnixFileMode(path, UnixFileMode.None);
+            try { result = RunDenied(); }
+            finally { File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite); }
+        }
+        Assert.True(result.Exit == 2, result.Output);
+        Assert.Contains($"sf-cut-check stopped while reading {Name}: UnauthorizedAccessException: ", result.Output);
+    }
+
+    [Fact]
+    public void AQuestWhoseStartFlagCannotBeReadStopsTheRun()
+    {
+        // 0.3.2, code review round 3: the run went on without the quest as a starting point, so what it uses was Orphaned.
+        Break("SCT_Quest", Field("DNAM", [1, 2]), atEnd: true);
+        var (exit, text) = Run("scan", "--data", data, "--plugin", Path.Combine(data, Name), "--out", Path.Combine(root, "out"));
+        Assert.True(exit == 2, text);
+        Assert.Contains($"record {keys["SCT_Quest"]} SCT_Quest in {Name} couldn't be read: ", text);
+        Assert.DoesNotContain("RESULT:", text);
+    }
+
+    [Fact]
+    public void ACellThatStaysCannotCheckIsInTheNote()
+    {
+        // A later whole version of a cell doesn't clear an unreadable location; the note left such a cell out
+        // (0.3.2, code review round 3).
+        var later = Plugin.New(LaterName, PluginStyle.Full, "test", "made-up later version of a cell");
+        var cell = new Cell(keys["SCT_Cell"], StarfieldRelease.Starfield) { EditorID = "SCT_Cell" };
+        later.Cells.Add(new CellBlock { SubBlocks = new ExtendedList<CellSubBlock> { new CellSubBlock { Cells = new ExtendedList<Cell> { cell } } } });
+        using (var game = new GameData(data))
+        {
+            game.TryOpen(Name);
+            PluginWriter.Write(later, data, game, new WriteOptions { GapCheck = false, FixEffects = false });
+        }
+        Break("SCT_Cell", Field("XLCN", [1, 2]), atEnd: true);
+        var outDir = Path.Combine(root, "out");
+        var (_, text) = Run("scan", "--data", data, "--plugins", $"{Name},{LaterName}", "--all-types", "--out", outDir);
+        Assert.Contains(File.ReadAllLines(Path.Combine(outDir, "report.csv")), l => l.Contains("SCT_Cell") && l.Contains("CannotCheck"));
+        Assert.Contains(ResultText.UnreadableText(1)!, text);
+        Assert.Contains("be read, in whole or in part", File.ReadAllText(Path.Combine(outDir, "report.json")));   // JSON escapes the apostrophe
     }
 
     public void Dispose()

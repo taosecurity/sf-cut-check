@@ -295,7 +295,7 @@ if (index.EnglishNameFallbacks.Count > 0)
                             string.Join(", ", index.EnglishNameFallbacks.Select(kv => $"{kv.Key} ({kv.Value:N0})")));
 if (officialCache != null)
     Log.Write($"seeded {officialCache.SeedRoots(index):N0} official records from the saved scan");
-if (ResultText.UnreadableText(index.FailedIds.Count) is { } unreadable)
+if (ResultText.UnreadableText(index.UnreadableCount) is { } unreadable)
 {
     Log.Write(unreadable);
     if (command != "scan") Console.Error.WriteLine($"  note: {unreadable}");   // scan prints it with its result
@@ -316,6 +316,7 @@ if (command == "spike") return Spike(index, sw);
 
 
 var walk = new Walk(index);
+walk.LogRoots();
 Console.Error.WriteLine($"  {sw.Elapsed.TotalSeconds,6:F1}s walk done");
 Log.Write($"walk done at {sw.Elapsed.TotalSeconds:F1} s");
 // A plain scan of exactly the official files also saves the result for later --plugin runs.
@@ -430,7 +431,7 @@ int Scan(Walk w)
         : $"The plugins read were {string.Join(", ", ix.PluginsRead)}.");
     if (ix.Skipped.Count > 0)
         checkedLines.Add($"These plugins were skipped, because they, or one of their masters, weren't found or are damaged: {string.Join(", ", ix.Skipped.Select(BuildKit.GameData.Printable))}.");
-    if (ResultText.UnreadableText(ix.FailedIds.Count) is { } unread) checkedLines.Add(unread);
+    if (ResultText.UnreadableText(ix.UnreadableCount) is { } unread) checkedLines.Add(unread);
     checkedLines.Add(onlyTypes != null || allTypes
         ? $"The table lists the records the game doesn't reach strongly, limited to {filter}."
         : "The table lists the records the game doesn't reach strongly, limited to content record types. Structure such as placed references, navmeshes and keywords is left out.");
@@ -451,7 +452,7 @@ int Scan(Walk w)
     Console.WriteLine("reports:");
     foreach (var f in files) Console.WriteLine($"    {Path.GetFullPath(f)}");
     if (ix.Skipped.Count > 0) Console.WriteLine($"skipped (not found, a master missing, or damaged): {string.Join(", ", ix.Skipped.Select(BuildKit.GameData.Printable))}");
-    if (ResultText.UnreadableText(ix.FailedIds.Count) is { } unreadNote) Console.WriteLine($"note: {unreadNote}");
+    if (ResultText.UnreadableText(ix.UnreadableCount) is { } unreadNote) Console.WriteLine($"note: {unreadNote}");
     // The whole run, including the official scan in a first --plugin run (user's test 2026-11-11 showed "time: 0 s").
     Console.WriteLine($"time: {total.Elapsed.TotalSeconds:F0} s");
     if (result != null)
