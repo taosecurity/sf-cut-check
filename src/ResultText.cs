@@ -45,7 +45,7 @@ public static class ResultText
         : $"{P(n, "record")} couldn't be read, in whole or in part; one the game doesn't reach is CannotCheck. A record that only {(n == 1 ? "it uses" : "they use")} can look unused, " +
           "so check such a record in the Creation Kit or xEdit before you call it cut. --log <file> lists each record that couldn't be read.";
 
-    /// <summary>The error when a record that can't be read stops the run (0.3.2): names the record.</summary>
+    /// <summary>The error when a record that can't be read stops the run (0.3.2): names the record and the plugin.</summary>
     public static string StoppedAtRecordText(string record, string plugin, string error) =>
         $"sf-cut-check stopped: record {record} in {plugin} couldn't be read: {error}\n" +
         "An interior cell, a worldspace, a quest, or a record stored inside one of them can't be skipped, so nothing was checked.";

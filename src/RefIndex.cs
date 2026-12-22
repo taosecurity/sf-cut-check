@@ -300,6 +300,9 @@ public sealed class RefIndex
         if (FailedIds.Add(self)) Failed.Add((key, type, $"{e.GetType().Name}: {e.Message}"));
     }
 
+    /// <summary>The plugin being read, for the message when an error stops the run (0.3.2). Null when none is.</summary>
+    public static string? Reading { get; private set; }
+
     public static RefIndex Build(string dataDir, IReadOnlyList<string> plugins, ISet<string> skipTypes, Action<string> progress,
         IEnumerable<string>? extraDirs = null, Language language = Language.English)
     {
@@ -334,17 +337,22 @@ public sealed class RefIndex
                 continue;
             }
             ix.PluginsRead.Add(p);
+            Reading = p;
             long n = 0, before = ix.EdgeCount, fallbacks = 0, translated = 0;
             // A plugin that isn't localized keeps its names in the record, in whatever language its author wrote, so
             // its names aren't counted as "kept in English" (0.1.9 review).
             var localized = mod.UsingLocalization;
             void WholeRecordUnreadable(FormKey key, string type, Exception e)
             {
+                // Which kind of object modification it is can't be read; the group's own name for them isn't a type.
+                if (type == "AObjectModification") type = "ObjectModification";
                 if (skipTypes.Contains(type)) return;
                 var id = ix.Id(key);
                 ix.Defined.Add(id);
                 if (ix.typeOf[id] == 255) ix.typeOf[id] = ix.TypeId(type);
                 if (e is RecordException { EditorID: { Length: > 0 } edid }) ix.EditorIds[id] = edid;
+                // The version the game uses can't be read, so an earlier version's technician doesn't open the recipe.
+                if (ix.recipeGates.ContainsKey(id)) ix.recipeGates[id] = (-1, -1);
                 ix.Unreadable(key, id, type, e);
             }
             foreach (var r in RecordsOf(mod, WholeRecordUnreadable))
@@ -495,6 +503,7 @@ public sealed class RefIndex
                 if (fallbacks > 0) ix.EnglishNameFallbacks[p] = fallbacks;
             }
         }
+        Reading = null;
         foreach (var k in Rules.PlayerForms)
             if (ix.ids.TryGetValue(k, out var pid) && ix.Defined.Contains(pid)) ix.Roots.Add((pid, Rules.Player));
         ix.AddWorldRoots();

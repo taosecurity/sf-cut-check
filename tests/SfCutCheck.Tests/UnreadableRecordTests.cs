@@ -80,6 +80,22 @@ public sealed class UnreadableRecordTests : IDisposable
         var outside = new Cell(mod) { EditorID = "SCT_OutsideCell" };
         keys["SCT_OutsideCell"] = outside.FormKey;
         world.TopCell = outside;
+
+        var weaponMod = new WeaponModification(mod) { EditorID = "SCT_WeaponMod" };
+        keys["SCT_WeaponMod"] = weaponMod.FormKey;
+        mod.ObjectModifications.Add(weaponMod);
+
+        // A ship builder recipe that a technician the quest names offers.
+        var gate = mod.Keywords.AddNew("VendorSM_SctParts");
+        var tech = mod.Npcs.AddNew("SCT_Technician");
+        tech.Keywords = new ExtendedList<IFormLinkGetter<IKeywordGetter>> { gate.ToLink<IKeywordGetter>() };
+        props.Add(Prop(tech.FormKey, props.Count));
+        var recipe = mod.ConstructibleObjects.AddNew("SCT_Recipe");
+        keys["SCT_Recipe"] = recipe.FormKey;
+        recipe.WorkbenchKeyword.SetTo(mod.Keywords.AddNew(Rules.ShipBuilderWorkbench).FormKey);
+        var offered = new HasKeywordConditionData { RunOnType = Condition.RunOnType.Subject };
+        offered.FirstParameter.Link.SetTo(gate.FormKey);
+        recipe.Conditions.Add(new ConditionFloat { Data = offered, CompareOperator = CompareOperator.EqualTo, ComparisonValue = 1 });
         mod.WriteToBinary(Path.Combine(data, Name), new BinaryWriteParameters());
     }
 
@@ -231,6 +247,46 @@ public sealed class UnreadableRecordTests : IDisposable
     }
 
     [Fact]
+    public void ARecipeWhoseLaterVersionCannotBeReadIsNotReached()
+    {
+        // 0.3.2, code review round 2: the technician of the earlier version still opened the recipe.
+        using (var game = new GameData(data))
+        {
+            var recipe = game.TryOpen(Name)!.ConstructibleObjects[keys["SCT_Recipe"]];
+            var other = Plugin.New(LaterName, PluginStyle.Full, "test", "made-up other version of a recipe");
+            other.ConstructibleObjects.GetOrAddAsOverride(recipe);
+            PluginWriter.Write(other, data, game, new WriteOptions { GapCheck = false, FixEffects = false });
+        }
+        string[] order = [LaterName, Name];   // the version the game uses is the one broken below
+        Assert.Equal(Verdict.Reached, V(new Walk(RefIndex.Build(data, order, new HashSet<string>(), _ => { })), "SCT_Recipe"));
+        Break("SCT_Recipe", UnknownComponent);
+        var w = new Walk(RefIndex.Build(data, order, new HashSet<string>(), _ => { }));
+        Assert.Single(w.Index.Failed);
+        Assert.Equal(Verdict.CannotCheck, V(w, "SCT_Recipe"));
+    }
+
+    [Fact]
+    public void AnUnreadableObjectModificationHasATypeNameThatTypesTakes()
+    {
+        Break("SCT_WeaponMod", UnknownComponent);
+        var type = Assert.Single(Read().Failed).Type;
+        Assert.Contains(type, TypeNames.Known()!);
+        Assert.Contains(type, Rules.CheckDoesntReach);   // a condition check alone doesn't reach one, as for one that can be read
+    }
+
+    [Theory]
+    [InlineData("XLCN")]   // the location
+    [InlineData("XLKR")]   // linked references
+    public void ACellWithAnUnreadableFieldIsCounted(string field)
+    {
+        Break("SCT_Cell", Field(field, [1, 2]), atEnd: true);
+        var ix = Read();
+        Assert.True(ix.TryGetId(keys["SCT_Cell"], out var id));
+        Assert.Contains(id, ix.CellFieldFailedIds);
+        Assert.Contains(id, ix.FailedIds);   // what the note counts
+    }
+
+    [Fact]
     public void ALaterPartialFormDoesNotDecide()
     {
         // A partial form holds only some fields; the game takes the rest from the version that can't be read.
@@ -336,7 +392,7 @@ public sealed class UnreadableRecordTests : IDisposable
         Break(edid, UnknownComponent);
         var (exit, text) = Run("scan", "--data", data, "--plugin", Path.Combine(data, Name), "--out", Path.Combine(root, "out"));
         Assert.True(exit == 2, text);
-        Assert.Contains(keys[edid].ToString(), text);
+        Assert.Contains($"record {keys[edid]} {edid} in {Name} couldn't be read: ", text);
         Assert.Contains("An interior cell, a worldspace, a quest, or a record stored inside one of them can't be skipped, so nothing was checked.", text);
         Assert.DoesNotContain("RESULT:", text);
     }
@@ -349,7 +405,7 @@ public sealed class UnreadableRecordTests : IDisposable
         Break(edid, UnknownComponent);
         var (exit, text) = Run("scan", "--data", data, "--plugin", Path.Combine(data, Name), "--out", Path.Combine(root, "out"));
         Assert.True(exit == 2, text);
-        Assert.Contains("sf-cut-check stopped: ", text);
+        Assert.Contains($"sf-cut-check stopped while reading {Name}: ", text);
         Assert.DoesNotContain(keys[edid].ToString(), text);
     }
 

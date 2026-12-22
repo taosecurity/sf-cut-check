@@ -221,7 +221,7 @@ folder if it doesn't exist.
 - **Unreadable records:** one is CannotCheck unless the game reaches it, a note on the screen and in the report counts
   them, and what only they use can look unused. `--log` lists them. An unreadable interior cell, worldspace or
   quest, or an unreadable record stored inside one of them, still stops the run (exit code 2); the message names the
-  record, except for a cell of a worldspace.
+  plugin and the record (for a cell of a worldspace, only the plugin).
 - **Later versions:** a later whole version of an unreadable record decides. A later partial form doesn't, and neither
   does a later version of a cell whose location or linked references couldn't be read.
 - **Known gaps:** a `--log` name that is a hard link of a plugin isn't recognized; `--log` given twice leaves

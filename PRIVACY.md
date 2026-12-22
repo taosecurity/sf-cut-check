@@ -28,9 +28,10 @@ sf-cut-check runs on your own computer. It collects no data and sends nothing an
   keywords, the official plugins' names, when and by which version it was made, and a hash of the Data folder (never
   its path), so `scan --plugin` can skip re-reading the game. It's made by a plain `scan` or the first
   `scan --plugin`.
-- When it saves one, it deletes these files in the same folder, and only ones with its own name and first line: saved
-  scans this version can't use, earlier saved scans of the same Data folder, and its own temporary files
-  (`official-<key>.txt.tmp`) over an hour old.
+- When it saves one, it deletes these files in the same folder: saved scans this version can't use, earlier saved
+  scans of the same Data folder, and its own temporary files (`official-<key>.txt.tmp`) over an hour old. It deletes
+  only files with its own name and first line, or a temporary file with its own name that is empty or ends inside
+  that first line.
 
 Nothing else is written. Delete the report folder, the log file and the `%LOCALAPPDATA%\sf-cut-check` folder to remove
 everything sf-cut-check made (versions up to 0.1.8, called sfcutcheck, used `%LOCALAPPDATA%\sfcutcheck`).

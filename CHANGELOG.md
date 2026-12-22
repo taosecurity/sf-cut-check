@@ -16,7 +16,7 @@ A made-up mod with two records that can't be read. 0.3.1 stops on the first with
 
 Each of these is in 0.3.1. Versions older than 0.3.1 weren't tested.
 
-- **Unreadable records.** One record that can't be read no longer ends the scan. When one still stops the run, the message names it, except for a cell of a worldspace. The reports and the RESULT line say the reader couldn't read a CannotCheck record "or its links", not only its links.
+- **Unreadable records.** One record that can't be read no longer ends the scan. When one still stops the run, the message names the plugin and the record (for a cell of a worldspace, only the plugin). The reports and the RESULT line say the reader couldn't read a CannotCheck record "or its links", not only its links.
 - **Form lists with the saved scan.** A mod's form list that only an unreached official form list owns is Orphaned, as with `--no-cache`, not Unreferenced.
 - **A later version of an unreadable record.** When a later plugin replaces the record with a whole version that can be read, that version decides.
 - **A lone OR condition.** A ship builder recipe whose only condition has the OR flag counts as gated by its ship technician.

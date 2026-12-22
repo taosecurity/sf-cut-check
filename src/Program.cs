@@ -65,8 +65,8 @@ catch (Exception e)
 {
     Log.Write($"stopped: {e}");
     Console.Error.WriteLine(e is Mutagen.Bethesda.Plugins.Exceptions.RecordException { FormKey: { } key } re
-        ? ResultText.StoppedAtRecordText($"{key}{(string.IsNullOrEmpty(re.EditorID) ? "" : " " + re.EditorID)}", re.ModKey?.ToString() ?? "a plugin", e.Message)
-        : $"sf-cut-check stopped: {e.GetType().Name}: {e.Message}");
+        ? ResultText.StoppedAtRecordText($"{key}{(string.IsNullOrEmpty(re.EditorID) ? "" : " " + re.EditorID)}", RefIndex.Reading ?? re.ModKey?.ToString() ?? "a plugin", e.Message)
+        : $"sf-cut-check stopped{(RefIndex.Reading is { } reading ? $" while reading {reading}" : "")}: {e.GetType().Name}: {e.Message}");
     Console.Error.WriteLine("Run again with --log <file> and send that file with a bug report; it has the full error.");
     return 2;
 }
