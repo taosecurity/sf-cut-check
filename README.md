@@ -214,6 +214,8 @@ Starfield update, or when you add or remove a Creation, the next run scans again
 after an sf-cut-check update that brings a new version of its plugin reader (Mutagen), as 0.3.0 does, or that
 saves more about the official files, as 0.3.1 does. `--no-cache` reads the
 official files for that run only and doesn't save them; a plain `sf-cut-check scan` rebuilds the saved scan.
+Saving a scan also deletes, from the same folder, the saved scans that this version can't use (made with another
+Mutagen, file layout or rule set).
 
 The saved scan lives in `%LOCALAPPDATA%\sf-cut-check`, or in the folder named by the `SF_CUT_CHECK_CACHE_DIR` environment variable (the old name `SFCUTCHECK_CACHE_DIR` still
 works for now, but the new name is preferred). Up to 0.1.8 it was in

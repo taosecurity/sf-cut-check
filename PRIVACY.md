@@ -25,7 +25,8 @@ sf-cut-check runs on your own computer. It collects no data and sends nothing an
 
 - The saved scan of the official files, `%LOCALAPPDATA%\sf-cut-check\official-<key>.txt` (about 25 MB): a list of
   official record IDs and how far the scan reached them, so `scan --plugin` can skip re-reading the game. It's made
-  by a plain `scan` or the first `scan --plugin`.
+  by a plain `scan` or the first `scan --plugin`. When it saves one, it deletes the saved scans in the same folder
+  that this version can't use (made by another version of the tool).
 
 Nothing else is written. Delete the report folder, the log file and the `%LOCALAPPDATA%\sf-cut-check` folder to remove
 everything sf-cut-check made (versions up to 0.1.8, called sfcutcheck, used `%LOCALAPPDATA%\sfcutcheck`).

@@ -158,6 +158,44 @@ public sealed class CacheFailedTests : IDisposable
         Assert.Null(OfficialCache.TryLoad(cacheDir, dir, [OfficialName]));
     }
 
+    [Fact]
+    public void SavingRemovesScansThisBuildCannotUse()
+    {
+        // 0.3.1: a new Mutagen, file format or rules version gives a new file name, so the older file would stay for good.
+        const string Marker = "# sf-cut-check: saved scan of the official files. Safe to delete; it's rebuilt when needed.";
+        var rules = OfficialCache.RulesVersion;
+        var format = OfficialCache.FormatVersion;
+        var reader = OfficialCache.ReaderVersion;
+        Directory.CreateDirectory(cacheDir);
+        string Put(string name, string first, string third)
+        {
+            var p = Path.Combine(cacheDir, name);
+            File.WriteAllText(p, $"{first}\n# made 2026-01-01 00:00 UTC\n{third}\n");
+            return p;
+        }
+        var gone = new[]
+        {
+            Put("official-1111111111111111.txt", Marker, $"# {rules}; format 2; Mutagen {reader}; plugins: a.esm"),   // 0.3.0
+            Put("official-2222222222222222.txt", Marker, $"# {rules}; format 2; plugins: a.esm"),                      // 0.2.3
+            Put("official-3333333333333333.txt", Marker, $"# {rules}; format {format}; Mutagen 0.54.4.0; plugins: a.esm"),
+            Put("official-4444444444444444.txt", Marker, $"# rules-old; format {format}; Mutagen {reader}; plugins: a.esm"),
+        };
+        var kept = new[]
+        {
+            // Another Data folder's scan by this same build: still good.
+            Put("official-5555555555555555.txt", Marker, $"# {rules}; format {format}; Mutagen {reader}; plugins: b.esm"),
+            // Not the tool's: the wrong first line, or not a name it gives.
+            Put("official-6666666666666666.txt", "my own notes", "# something"),
+            Put("official-notes.txt", Marker, "# something"),
+            Put("official-7777777777777777.txt.bak", Marker, "# something"),
+        };
+
+        SaveAndLoad();
+
+        Assert.All(gone, p => Assert.False(File.Exists(p), p));
+        Assert.All(kept, p => Assert.True(File.Exists(p), p));
+    }
+
     public void Dispose()
     {
         try { Directory.Delete(dir, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }

@@ -20,6 +20,7 @@
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using Mutagen.Bethesda.Plugins;
 
 namespace SfCutCheck;
@@ -219,9 +220,9 @@ public sealed class OfficialCache
             var tmp = path + ".tmp";
             using (var wtr = new StreamWriter(tmp, false, new UTF8Encoding(false)))
             {
-                wtr.WriteLine("# sf-cut-check: saved scan of the official files. Safe to delete; it's rebuilt when needed.");
+                wtr.WriteLine(FirstLine);
                 wtr.WriteLine($"# made {MadeUtc}");
-                wtr.WriteLine($"# {RulesVersion}; format {FormatVersion}; Mutagen {ReaderVersion}; plugins: {string.Join(", ", officialPlugins)}");
+                wtr.WriteLine($"{BuildLine}{string.Join(", ", officialPlugins)}");
                 wtr.WriteLine("# records not strongly reached (every other official record is): FormKey<TAB>tier");
                 foreach (var (k, t) in notStrong.OrderBy(kv => kv.Key.ToString(), StringComparer.Ordinal))
                     wtr.WriteLine($"{k}\t{(t == Tier.None ? "None" : t.ToString())}");
@@ -238,10 +239,38 @@ public sealed class OfficialCache
             }
             File.Move(tmp, path, overwrite: true);
             Log.Write($"saved the official scan to {Log.Describe(path)}");
+            RemoveUnusable(dir);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             Log.Write($"couldn't save the official scan to {path}: {e.Message} (the next --plugin run scans the game again)");
+        }
+    }
+
+    const string FirstLine = "# sf-cut-check: saved scan of the official files. Safe to delete; it's rebuilt when needed.";
+
+    // The third line of a saved scan up to its plugin list: what made it.
+    static string BuildLine => $"# {RulesVersion}; format {FormatVersion}; Mutagen {ReaderVersion}; plugins: ";
+
+    /// <summary>Removes the saved scans in this folder that this build can't use (another Mutagen, file format or rules
+    /// version), which would otherwise stay for good (0.3.1). Only files with the tool's own name and first line; a scan
+    /// by this same build for other game files (a second Data folder) stays.</summary>
+    static void RemoveUnusable(string dir)
+    {
+        foreach (var old in Directory.GetFiles(dir, "official-*.txt"))
+        {
+            if (!Regex.IsMatch(Path.GetFileName(old), "^official-[0-9a-f]{16}\\.txt$")) continue;
+            try
+            {
+                var head = File.ReadLines(old).Take(3).ToList();
+                if (head.Count < 3 || head[0] != FirstLine || head[2].StartsWith(BuildLine, StringComparison.Ordinal)) continue;
+                File.Delete(old);
+                Log.Write($"removed {old}: a saved scan this version can't use");
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                Log.Write($"couldn't remove the old saved scan {old}: {e.Message} (you can delete it)");
+            }
         }
     }
 

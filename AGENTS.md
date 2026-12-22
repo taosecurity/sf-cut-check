@@ -172,7 +172,8 @@ folder if it doesn't exist.
   `SF_CUT_CHECK_CACHE_DIR` environment variable; the old name `SFCUTCHECK_CACHE_DIR` still works for now, but the new name is preferred). Up to 0.1.8 it was
   in `%LOCALAPPDATA%\sfcutcheck`, which can be deleted. It holds about 520,000 lines (FormID and tier, about 15 MB). It's safe to delete,
   and it's rebuilt when the official files' sizes or dates change, or when an sf-cut-check update brings a new
-  Mutagen version (0.3.0 does) or saves more about the official files (0.3.1 does).
+  Mutagen version (0.3.0 does) or saves more about the official files (0.3.1 does). Saving a scan deletes the saved
+  scans in that folder that this version can't use (0.3.1).
 
 ## 7. Outputs
 
