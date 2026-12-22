@@ -68,11 +68,18 @@ public sealed class RefIndex
     /// <summary>`scan --plugin` with the saved scan: official records the plugin's records name that the saved scan lists
     /// as not reached. They exist, so what they lead to is Orphaned, not Unreferenced (0.3.2).</summary>
     public readonly HashSet<int> UnreachedOfficial = new();
-    // Records of which only partial forms were read: those hold some fields, and the rest is in an earlier version.
+    // Records of which only parts were read (IsPart): the rest is in an earlier version.
     readonly HashSet<int> partialOnly = new();
-    /// <summary>Whether a whole version of the record (not only a partial form) is among the plugins read (0.3.2).</summary>
+    /// <summary>Whether a whole version of the record (not only a part, see IsPart) is among the plugins read (0.3.2).</summary>
     public bool HasWholeVersion(int id) => Defined.Contains(id) && !partialOnly.Contains(id);
     const int PartialFormFlag = 0x4000;
+
+    /// <summary>Whether this version of a record holds only a part of it: a partial form, or the empty quest Mutagen
+    /// makes for a plugin that adds topics or scenes to a quest and has no quest record of its own (0.3.3).</summary>
+    static bool IsPart(IMajorRecordGetter r) =>
+        (r.MajorRecordFlagsRaw & PartialFormFlag) != 0
+        || r is IQuestGetter q && q.MajorRecordFlagsRaw == 0 && string.IsNullOrEmpty(q.EditorID) && q.Data == null;
+
     /// <summary>Records that are roots by themselves (worldspaces and interior cells are added by AddWorldRoots).</summary>
     public readonly List<(int Id, RootRule Rule)> Roots = new();
     public readonly List<string> PluginsRead = new();
@@ -101,7 +108,8 @@ public sealed class RefIndex
 
     /// <summary>The one keyword a recipe's conditions test, when every condition is either "HasKeyword K == 1" on the
     /// subject or "GetLevel >= N" on the player reference, all joined by AND and with only one keyword. Null otherwise.
-    /// The OR flag of a lone condition joins it to nothing, so it doesn't count (0.3.2).
+    /// The OR flag joins a condition to the next one, so on the last condition it joins nothing and doesn't count (0.3.3;
+    /// 0.3.2 did this for a lone condition only).
     /// Whether the keyword is a technician's (VendorSM_) and the workbench the ship builder is checked later, by
     /// EditorID.</summary>
     public static FormKey? TechnicianKeyword(IConstructibleObjectGetter c)
@@ -109,9 +117,10 @@ public sealed class RefIndex
         var conds = c.Conditions;
         if (conds == null || conds.Count == 0) return null;
         FormKey? kw = null;
-        foreach (var cd in conds)
+        for (var i = 0; i < conds.Count; i++)
         {
-            if (conds.Count > 1 && cd.Flags.HasFlag(Condition.Flag.OR)) return null;
+            var cd = conds[i];
+            if (i < conds.Count - 1 && cd.Flags.HasFlag(Condition.Flag.OR)) return null;
             var d = cd.Data;
             var value = (cd as IConditionFloatGetter)?.ComparisonValue;
             if (d is IHasKeywordConditionDataGetter hk && d.RunOnType == Condition.RunOnType.Subject
@@ -191,19 +200,46 @@ public sealed class RefIndex
 
     public long CheckLinksFound { get; private set; }
 
+    static Dictionary<FormKey, int> CountLinks(IMajorRecordGetter r)
+    {
+        var total = new Dictionary<FormKey, int>();
+        foreach (var l in r.EnumerateFormLinks())
+            if (!l.FormKey.IsNull) total[l.FormKey] = total.GetValueOrDefault(l.FormKey) + 1;
+        return total;
+    }
+
+    /// <summary>The four types that store other records inside them.</summary>
+    static bool IsHolder(IMajorRecordGetter r) => r is IQuestGetter or IDialogTopicGetter or ICellGetter or IWorldspaceGetter;
+
+    /// <summary>A copy of a record without the records stored inside it (0.3.3).</summary>
+    static IMajorRecordGetter WithoutInner(IMajorRecordGetter r) => r switch
+    {
+        IQuestGetter q => q.DeepCopy(new Quest.TranslationMask(true) { DialogBranches = false, DialogTopics = false, Scenes = false }),
+        IDialogTopicGetter t => t.DeepCopy(new DialogTopic.TranslationMask(true) { Responses = false }),
+        ICellGetter c => c.DeepCopy(new Cell.TranslationMask(true) { NavigationMeshes = false, Persistent = false, Temporary = false }),
+        IWorldspaceGetter w => w.DeepCopy(new Worldspace.TranslationMask(true) { TopCell = false, SubCells = false }),
+        _ => throw new ArgumentException($"{TypeName(r)} holds no other records"),
+    };
+
     /// <summary>A record's links as ids, without repeats and without links to itself. Null if Mutagen failed. With
-    /// checks != null, links that occur only inside the record's conditions go there instead.</summary>
+    /// checks != null, links that occur only inside the record's conditions go there instead. When a record stored
+    /// inside this one can't be read, these are the record's own links alone (0.3.3).</summary>
     HashSet<int>? LinksOf(IMajorRecordGetter r, string type, int self, bool record, HashSet<int>? checks = null) =>
         LinksOf(r, type, self, record, checks, out _);
 
     HashSet<int>? LinksOf(IMajorRecordGetter r, string type, int self, bool record, HashSet<int>? checks, out bool conditionsFailed)
     {
         conditionsFailed = false;
-        var total = new Dictionary<FormKey, int>();
+        Dictionary<FormKey, int> total;
         try
         {
-            foreach (var l in r.EnumerateFormLinks())
-                if (!l.FormKey.IsNull) total[l.FormKey] = total.GetValueOrDefault(l.FormKey) + 1;
+            try { total = CountLinks(r); }
+            catch (Exception) when (IsHolder(r))
+            {
+                // The bad link may be in a record inside this one, which is marked when the scan reaches it.
+                r = WithoutInner(r);
+                total = CountLinks(r);
+            }
         }
         catch (Exception e)
         {
@@ -365,8 +401,8 @@ public sealed class RefIndex
                 n++;
                 var self = ix.Id(r.FormKey);
                 // A whole version replaces an earlier one that couldn't be read, so its mark goes (0.3.2); if this one
-                // can't be read either, it's marked again below. A partial form replaces only the fields it holds.
-                if ((r.MajorRecordFlagsRaw & PartialFormFlag) != 0) { if (!ix.Defined.Contains(self)) ix.partialOnly.Add(self); }
+                // can't be read either, it's marked again below. A part of a record replaces only the fields it holds.
+                if (IsPart(r)) { if (!ix.Defined.Contains(self)) ix.partialOnly.Add(self); }
                 else
                 {
                     ix.partialOnly.Remove(self);
@@ -428,8 +464,8 @@ public sealed class RefIndex
                 }
                 catch (Exception e) { ix.Unreadable(r.FormKey, self, type, e); }
 
-                // If Mutagen fails on the record's links (often because of one navmesh inside a cell), keep going with
-                // no links of its own, so the records inside it still get their "contains" links.
+                // If Mutagen fails on the record's own links, keep going with none,
+                // so the records inside it still get their "contains" links.
                 HashSet<int> checks, own;
                 if (ix.TakeCached(r.FormKey, out var cached))
                 {

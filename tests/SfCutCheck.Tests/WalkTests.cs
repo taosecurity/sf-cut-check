@@ -217,9 +217,23 @@ public sealed class WalkTests : IDisposable
         ShipRecipe("SCT_ShipRecipeOr", shipBench, HasKw(kwParts, or: true), HasKw(kwLost));   // Maybe: OR isn't the simple shape
         ShipRecipe("SCT_ShipRecipeTwoKeywords", shipBench, HasKw(kwParts), HasKw(kwLost));    // Maybe: two keywords
         ShipRecipe("SCT_ShipRecipeLoneOr", shipBench, HasKw(kwParts, or: true));              // Reached: with one condition OR changes nothing
+        Condition Level(bool or = false)
+        {
+            var d = new GetLevelConditionData { RunOnType = Condition.RunOnType.Reference };
+            d.Reference.SetTo(FormKey.Factory("000014:Starfield.esm"));
+            return new ConditionFloat { Data = d, CompareOperator = CompareOperator.GreaterThanOrEqualTo, ComparisonValue = 5, Flags = or ? Condition.Flag.OR : 0 };
+        }
+        ShipRecipe("SCT_ShipRecipeOrOnLast", shipBench, Level(), HasKw(kwParts, or: true));   // Reached: OR on the last joins nothing
+        ShipRecipe("SCT_ShipRecipeOrBeforeLast", shipBench, Level(or: true), HasKw(kwParts)); // Maybe: the level alone is enough
         ShipRecipe("SCT_ShipRecipeOrTwice", shipBench, HasKw(kwParts, or: true), HasKw(kwParts));   // Maybe: OR with two conditions
 
-        using (var g = new GameData(dir)) PluginWriter.Write(mod, dir, g, new WriteOptions { GapCheck = false, FixEffects = false });
+        // The player's level is tested on a record of Starfield.esm, so that must be in the load order; a made-up one is.
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "shared", "damaged-plugins", "SharedTest-Plain.esm"), Path.Combine(dir, "Starfield.esm"));
+        using (var g = new GameData(dir))
+        {
+            g.Open("Starfield.esm");
+            PluginWriter.Write(mod, dir, g, new WriteOptions { GapCheck = false, FixEffects = false });
+        }
         var index = RefIndex.Build(dir, [PluginName], new HashSet<string>(), _ => { });
         walk = new Walk(index);
     }
@@ -315,6 +329,9 @@ public sealed class WalkTests : IDisposable
     [InlineData("SCT_ShipRecipeLoneOr", Verdict.Reached)]
     [InlineData("SCT_ShipRecipeLoneOr_Module", Verdict.Reached)]
     [InlineData("SCT_ShipRecipeOrTwice", Verdict.Maybe)]
+    [InlineData("SCT_ShipRecipeOrOnLast", Verdict.Reached)]
+    [InlineData("SCT_ShipRecipeOrOnLast_Module", Verdict.Reached)]
+    [InlineData("SCT_ShipRecipeOrBeforeLast", Verdict.Maybe)]
     public void ShipTechnicianRecipes(string edid, Verdict expected) => Assert.Equal(expected, V(edid));
 
     [Fact]
@@ -325,10 +342,10 @@ public sealed class WalkTests : IDisposable
         Assert.Equal(Id("SCT_Technician"), walk.Pred[recipe]);
         Assert.True(walk.Offers(Id("SCT_Technician"), recipe));
         Assert.Equal(Rules.ShipTechnician, walk.ReasonOf(Id("SCT_ShipRecipe_Module")));
-        Assert.Equal(2, walk.TechnicianRoots);   // SCT_ShipRecipe and SCT_ShipRecipeLoneOr
+        Assert.Equal(3, walk.TechnicianRoots);   // SCT_ShipRecipe, SCT_ShipRecipeLoneOr and SCT_ShipRecipeOrOnLast
         Assert.Equal(1, walk.Index.TechnicianGates.Count(g => g.Recipe == recipe));
-        // Gated recipes found: the ship builder ones with one VendorSM_ keyword (Parts twice, Lost, Checked).
-        Assert.Equal(4, walk.Index.TechnicianGates.Count);
+        // Gated recipes found: the ship builder ones with one VendorSM_ keyword (Parts three times, Lost, Checked).
+        Assert.Equal(5, walk.Index.TechnicianGates.Count);
     }
 
     [Fact]

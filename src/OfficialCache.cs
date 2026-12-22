@@ -28,7 +28,7 @@ namespace SfCutCheck;
 public sealed class OfficialCache
 {
     /// <summary>Change this whenever Rules.cs or the walk changes what counts as reached, so old caches are rebuilt.</summary>
-    public const string RulesVersion = "rules-2026-12-22";
+    public const string RulesVersion = "rules-2026-12-22b";
 
     /// <summary>The layout of the saved file. Change it whenever what's saved changes, so an older file isn't misread:
     /// it's part of the key, so an older file is simply not found and the scan runs again. Kept apart from RulesVersion

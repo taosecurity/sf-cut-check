@@ -83,6 +83,49 @@ public sealed class UnreadableRecordTests : IDisposable
         keys["SCT_OutsideCell"] = outside.FormKey;
         world.TopCell = outside;
 
+        // For the records stored inside others: what only the outer record's own fields name.
+        keys["SCT_KeywordChecked"] = mod.Keywords.AddNew("SCT_KeywordChecked").FormKey;
+        var check = new HasKeywordConditionData { RunOnType = Condition.RunOnType.Subject };
+        check.FirstParameter.Link.SetTo(keys["SCT_KeywordChecked"]);
+        quest.DialogConditions.Add(new ConditionFloat { Data = check, ComparisonValue = 1 });
+        var scene = new Scene(mod) { EditorID = "SCT_Scene" };
+        keys["SCT_Scene"] = scene.FormKey;
+        quest.Scenes.Add(scene);
+        keys["SCT_TopicKeyword"] = mod.Keywords.AddNew("SCT_TopicKeyword").FormKey;
+        topic.Keyword.SetTo(keys["SCT_TopicKeyword"]);
+        var line = new DialogResponses(mod) { EditorID = "SCT_Line" };
+        keys["SCT_Line"] = line.FormKey;
+        topic.Responses.Add(line);
+        var usedCell = new Cell(mod) { EditorID = "SCT_CellUsed" };
+        keys["SCT_CellUsed"] = usedCell.FormKey;
+        props.Add(Prop(usedCell.FormKey, props.Count));
+        keys["SCT_CellLight"] = mod.LightingTemplates.AddNew("SCT_CellLight").FormKey;
+        usedCell.LightingTemplate.SetTo(keys["SCT_CellLight"]);
+        var usedPlaced = new PlacedObject(mod) { EditorID = "SCT_PlacedInUsed" };
+        keys["SCT_PlacedInUsed"] = usedPlaced.FormKey;
+        usedCell.Temporary.Add(usedPlaced);
+        mod.Cells[0].SubBlocks[0].Cells.Add(usedCell);
+        keys["SCT_WorldWater"] = mod.Waters.AddNew("SCT_WorldWater").FormKey;
+        world.Water.SetTo(keys["SCT_WorldWater"]);
+        keys["SCT_OutsideLight"] = mod.LightingTemplates.AddNew("SCT_OutsideLight").FormKey;
+        outside.LightingTemplate.SetTo(keys["SCT_OutsideLight"]);
+        var outsidePlaced = new PlacedObject(mod) { EditorID = "SCT_PlacedOutside" };
+        keys["SCT_PlacedOutside"] = outsidePlaced.FormKey;
+        outside.Persistent.Add(outsidePlaced);
+
+        // A quest nothing starts; its script is all that names SCT_WeaponOnlyIdle.
+        keys["SCT_WeaponOnlyIdle"] = mod.Weapons.AddNew("SCT_WeaponOnlyIdle").FormKey;
+        var idle = mod.Quests.AddNew("SCT_QuestIdle");
+        keys["SCT_QuestIdle"] = idle.FormKey;
+        idle.Data = new QuestData();
+        idle.VirtualMachineAdapter = new QuestAdapter
+        {
+            Scripts = new ExtendedList<ScriptEntry>
+            {
+                new ScriptEntry { Name = "SCT_IdleScript", Properties = new ExtendedList<ScriptProperty> { Prop(keys["SCT_WeaponOnlyIdle"], 0) } },
+            },
+        };
+
         var weaponMod = new WeaponModification(mod) { EditorID = "SCT_WeaponMod" };
         keys["SCT_WeaponMod"] = weaponMod.FormKey;
         mod.ObjectModifications.Add(weaponMod);
@@ -118,9 +161,15 @@ public sealed class UnreadableRecordTests : IDisposable
 
     /// <summary>Adds bytes to one record of the plugin, right after its EditorID or at its end, and corrects the size of
     /// the record and of every group around it.</summary>
-    void Break(string edid, byte[] extra, bool atEnd = false)
+    void Break(string edid, byte[] extra, bool atEnd = false) => Edit(Name, edid, extra, atEnd);
+
+    /// <summary>Takes one record out of a plugin and leaves the group of records stored inside it.</summary>
+    void Cut(string plugin, string edid) => Edit(plugin, edid, null, false);
+
+    void Edit(string plugin, string edid, byte[]? extra, bool atEnd)
     {
-        var path = Path.Combine(data, Name);
+        var path = Path.Combine(data, plugin);
+        var cut = 0;
         var d = File.ReadAllBytes(path);
         var sizesAt = new List<int>();
         var insertAt = -1;
@@ -138,6 +187,7 @@ public sealed class UnreadableRecordTests : IDisposable
                 if (!d.AsSpan(p, 4).SequenceEqual("TES4"u8) && (BinaryPrimitives.ReadUInt32LittleEndian(d.AsSpan(p + 12)) & 0xFFFFFF) == keys[edid].ID)
                 {
                     Assert.True(d.AsSpan(p + 24, 4).SequenceEqual("EDID"u8), "the record doesn't start with its EditorID");
+                    if (extra == null) { insertAt = p; cut = 24 + size; return true; }
                     insertAt = atEnd ? p + 24 + size : p + 24 + 6 + BinaryPrimitives.ReadUInt16LittleEndian(d.AsSpan(p + 28));
                     sizesAt.Add(p + 4);
                     return true;
@@ -148,8 +198,8 @@ public sealed class UnreadableRecordTests : IDisposable
         }
         Assert.True(Find(0, d.Length), $"{edid} isn't in the file");
         foreach (var at in sizesAt)
-            BinaryPrimitives.WriteInt32LittleEndian(d.AsSpan(at), BinaryPrimitives.ReadInt32LittleEndian(d.AsSpan(at)) + extra.Length);
-        File.WriteAllBytes(path, [.. d[..insertAt], .. extra, .. d[insertAt..]]);
+            BinaryPrimitives.WriteInt32LittleEndian(d.AsSpan(at), BinaryPrimitives.ReadInt32LittleEndian(d.AsSpan(at)) + (extra?.Length ?? 0) - cut);
+        File.WriteAllBytes(path, [.. d[..insertAt], .. extra ?? [], .. d[(insertAt + cut)..]]);
     }
 
     RefIndex Read(params string[] skip) => RefIndex.Build(data, [Name], new HashSet<string>(skip), _ => { });
@@ -205,6 +255,43 @@ public sealed class UnreadableRecordTests : IDisposable
         Assert.Equal(Verdict.CannotCheck, V(w, "SCT_List"));
         Assert.Equal(keys["SCT_List"], Assert.Single(w.Index.Failed).Key);
         Assert.Equal(Verdict.Reached, V(w, "SCT_ArmorAfter"));
+    }
+
+    [Theory]
+    [InlineData("SCT_Topic", "BNAM", "SCT_Quest")]
+    [InlineData("SCT_Scene", "PNAM", "SCT_Quest")]
+    [InlineData("SCT_Line", "ANAM", "SCT_Quest", "SCT_Topic")]
+    [InlineData("SCT_PlacedInUsed", "XEMI", "SCT_CellUsed")]
+    [InlineData("SCT_PlacedOutside", "XEMI", "SCT_World", "SCT_OutsideCell")]
+    public void AnUnreadableLinkInsideARecordLeavesTheOuterRecordsLinks(string inner, string field, params string[] outer)
+    {
+        // 0.3.3: the outer record lost all its links, so what only a running quest or a reached cell uses looked unused.
+        var good = new Walk(Read());
+        Break(inner, Field(field, [1, 2]), atEnd: true);
+        var w = new Walk(Read());
+
+        Assert.Equal(keys[inner], Assert.Single(w.Index.Failed).Key);   // only the inner record counts as unreadable
+        // Only the unreadable record itself still loses its links: the topic names SCT_TopicKeyword.
+        foreach (var other in keys.Keys.Where(k => inner != "SCT_Topic" || k != "SCT_TopicKeyword")) Assert.Equal(V(good, other), V(w, other));
+        foreach (var edid in outer) Assert.Equal(Links(good, edid), Links(w, edid));
+        Assert.Contains((keys["SCT_KeywordChecked"], LinkKind.Checks), Links(w, "SCT_Quest"));   // still only a check
+    }
+
+    HashSet<(FormKey, LinkKind)> Links(Walk w, string edid)
+    {
+        Assert.True(w.Index.TryGetId(keys[edid], out var id));
+        return w.Outbound(id).Select(l => (w.Index.KeyOf(l.To), l.Kind)).ToHashSet();
+    }
+
+    [Theory]
+    [InlineData("SCT_Quest", "KWDA", "SCT_Topic", "BNAM")]
+    [InlineData("SCT_CellUsed", "LTMP", "SCT_PlacedInUsed", "XEMI")]
+    public void AnOuterRecordWithAnUnreadableLinkOfItsOwnStaysMarked(string outer, string ownField, string inner, string field)
+    {
+        Break(outer, Field(ownField, [1, 2]), atEnd: true);
+        Assert.Equal(keys[outer], Assert.Single(Read().Failed).Key);
+        Break(inner, Field(field, [1, 2]), atEnd: true);
+        Assert.Equal(new[] { keys[outer], keys[inner] }.ToHashSet(), Read().Failed.Select(f => f.Key).ToHashSet());
     }
 
     const string LaterName = "SctLater.esm";
@@ -318,6 +405,38 @@ public sealed class UnreadableRecordTests : IDisposable
         Assert.Equal(expected, V(full, "SCT_ArmorBroken"));
         Assert.Equal(expected, V(saved, "SCT_ArmorBroken"));
         Assert.Equal(full.Index.Failed.Count, small.Failed.Count);
+    }
+
+    [Theory]
+    [InlineData("topic", true)]
+    [InlineData("scene", true)]
+    [InlineData("topic", false)]
+    public void APluginWithOnlyTopicsOrScenesForAQuestDoesNotDecide(string holds, bool unreadable)
+    {
+        // 0.3.3: Mutagen makes an empty quest for such a plugin, and it counted as a whole later version of the quest.
+        var later = Plugin.New(LaterName, PluginStyle.Full, "test", "made-up plugin that adds to a quest");
+        var part = new Quest(keys["SCT_QuestIdle"], StarfieldRelease.Starfield) { EditorID = "SCT_QuestIdle", Data = new QuestData() };
+        if (holds == "topic") part.DialogTopics.Add(new DialogTopic(later) { EditorID = "SCT_LaterTopic" });
+        else part.Scenes.Add(new Scene(later) { EditorID = "SCT_LaterScene" });
+        later.Quests.Add(part);
+        using (var game = new GameData(data))
+        {
+            game.TryOpen(Name);
+            PluginWriter.Write(later, data, game, new WriteOptions { GapCheck = false, FixEffects = false });
+        }
+        Cut(LaterName, "SCT_QuestIdle");
+        if (unreadable) Break("SCT_QuestIdle", Field("KWDA", [1, 2]), atEnd: true);
+
+        var full = new Walk(RefIndex.Build(data, [Name, LaterName], new HashSet<string>(), _ => { }));
+        var cacheDir = Path.Combine(root, "cache");
+        OfficialCache.FromWalk(new Walk(Read()), data, [Name]).Save(cacheDir, [Name]);
+        var small = RefIndex.Build(data, [LaterName], new HashSet<string>(), _ => { });
+        OfficialCache.TryLoad(cacheDir, data, [Name])!.SeedRoots(small);
+        foreach (var w in new[] { full, new Walk(small) })
+        {
+            Assert.Equal(unreadable, V(w, "SCT_QuestIdle") == Verdict.CannotCheck);
+            Assert.Equal(unreadable ? 1 : 0, w.Index.Failed.Count);
+        }
     }
 
     [Fact]
