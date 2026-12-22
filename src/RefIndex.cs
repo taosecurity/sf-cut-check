@@ -114,8 +114,26 @@ public sealed class RefIndex
         return kw;
     }
 
+    /// <summary>For a plugin read without the official files (0.3.1): adds the official NPCs the saved scan lists as
+    /// carrying a technician keyword this index refers to, and the saved EditorIDs, then finds the gated recipes again.
+    /// A keyword or NPC the plugin overrides keeps the plugin's EditorID, as in a full read.</summary>
+    public void AddSavedTechnicians(IEnumerable<(FormKey Npc, FormKey Keyword)> carriers, IReadOnlyDictionary<FormKey, string> editorIds)
+    {
+        foreach (var (npc, keyword) in carriers)
+        {
+            if (!ids.TryGetValue(keyword, out var kw)) continue;
+            var id = Id(npc);
+            if (typeOf[id] == 255) typeOf[id] = TypeId("Npc");
+            Add(id, kw, LinkKind.Ref, "Npc");
+        }
+        foreach (var (k, edid) in editorIds)
+            if (ids.TryGetValue(k, out var id)) EditorIds.TryAdd(id, edid);
+        ResolveTechnicianGates();
+    }
+
     void ResolveTechnicianGates()
     {
+        TechnicianGates.Clear();
         foreach (var (recipe, (wb, kw)) in recipeGates)
             if (kw >= 0 && string.Equals(EditorIdOf(wb), Rules.ShipBuilderWorkbench, StringComparison.OrdinalIgnoreCase)
                 && EditorIdOf(kw) is { } k && k.StartsWith(Rules.TechnicianKeywordPrefix, StringComparison.OrdinalIgnoreCase))

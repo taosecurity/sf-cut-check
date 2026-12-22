@@ -211,7 +211,8 @@ and saves the result. Later runs, for any mod, read only your mod and its master
 
 The console says which happened. The saved scan is used only while your official files are unchanged: after a
 Starfield update, or when you add or remove a Creation, the next run scans again by itself. It also scans again
-after an sf-cut-check update that brings a new version of its plugin reader (Mutagen), as 0.3.0 does. `--no-cache` reads the
+after an sf-cut-check update that brings a new version of its plugin reader (Mutagen), as 0.3.0 does, or that
+saves more about the official files, as 0.3.1 does. `--no-cache` reads the
 official files for that run only and doesn't save them; a plain `sf-cut-check scan` rebuilds the saved scan.
 The saved scan lives in `%LOCALAPPDATA%\sf-cut-check`, or in the folder named by the `SF_CUT_CHECK_CACHE_DIR` environment variable (the old name `SFCUTCHECK_CACHE_DIR` still
 works for now, but the new name is preferred). Up to 0.1.8 it was in
@@ -316,12 +317,6 @@ it can't find). Every error message says what to change.
   never runs (a disabled debug branch) comes out Reached, and so does what it links to.
 - **Interior cells are reached only through links.** An interior that only a script loads by its ID, or only the
   ship builder or an outpost uses, comes out Orphaned or Maybe.
-- **`scan --plugin` doesn't apply rule `ship-technician` when it uses the saved scan.** The saved scan keeps the
-  official records' verdicts but not their EditorIDs, so the tool can't tell that a mod's recipe uses the official
-  ship builder workbench and a `VendorSM_` keyword. Such a recipe stays Maybe in that mode, even when the mod adds
-  its own technician. Add `--no-cache` (`scan --plugin MyMod.esm --no-cache`) to read the official files together
-  with the mod (2 to 3 minutes each time, because `--no-cache` never saves the scan): the rule then applies, and
-  the report still lists only the mod's records.
 - **A mod that revives unused official content: check it with `--no-cache`.** With the saved scan, a tier that the
   mod raises doesn't flow through official records the mod doesn't override, so a record in an unused official chain
   that the mod brings back can come out as a false Orphaned. `scan --plugin MyMod.esm --no-cache` gives the right answer.

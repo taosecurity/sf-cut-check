@@ -94,16 +94,21 @@ public sealed class Walk
     /// <summary>How many recipes rule ship-technician made strong roots.</summary>
     public int TechnicianRoots { get; private set; }
 
+    /// <summary>The NPCs whose own record carries the keyword (not one that only tests it).</summary>
+    public IEnumerable<int> TechniciansWith(int keyword)
+    {
+        for (var e = inStart[keyword]; e < inStart[keyword + 1]; e++)
+            if (inKind[e] != (byte)LinkKind.Checks && Index.TypeOf(inFrom[e]) == "Npc") yield return inFrom[e];
+    }
+
     void PromoteTechnicianRecipes(Queue<int> queue)
     {
         foreach (var (recipe, keyword) in Index.TechnicianGates)
         {
             if (TierOf[recipe] != Tier.None) continue;
-            // A technician is an NPC whose own record carries the keyword (not one that only tests it).
-            for (var e = inStart[keyword]; e < inStart[keyword + 1]; e++)
+            foreach (var npc in TechniciansWith(keyword))
             {
-                var npc = inFrom[e];
-                if (inKind[e] == (byte)LinkKind.Checks || TierOf[npc] != Tier.Strong || Index.TypeOf(npc) != "Npc") continue;
+                if (TierOf[npc] != Tier.Strong) continue;
                 TierOf[recipe] = Tier.Strong;
                 RootOf[recipe] = Rules.ShipTechnician;
                 Pred[recipe] = npc;   // `why` shows the technician that offers it

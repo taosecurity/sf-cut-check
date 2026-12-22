@@ -4,6 +4,8 @@
 // What's saved: every official record the walk did NOT reach strongly, with its tier (Weak, Dev or None). Every other
 // record an official plugin defines counts as Strong. That's about 520,000 lines instead of 7.6 million. Since 0.2.0
 // (FormatVersion 2) it also lists the records Mutagen couldn't read, so they're CannotCheck there as in a full read.
+// Since 0.3.1 (FormatVersion 3) it also keeps what rule ship-technician needs: the EditorIDs of the ship builder
+// workbench and the VendorSM_ keywords, and the NPCs whose record carries one of those keywords.
 //
 // When it's used: the key is each official plugin's name, size and modified time, plus the tool's rules version, the
 // file format and (since 0.3.0) the Mutagen version that read the plugins. A Starfield patch, adding or removing a
@@ -29,29 +31,38 @@ public sealed class OfficialCache
 
     /// <summary>The layout of the saved file. Change it whenever what's saved changes, so an older file isn't misread:
     /// it's part of the key, so an older file is simply not found and the scan runs again. Kept apart from RulesVersion
-    /// (a format change doesn't change any verdict). 2 (0.2.0): adds the records Mutagen couldn't read.</summary>
-    public const int FormatVersion = 2;
+    /// (a format change doesn't change any official verdict). 2 (0.2.0): adds the records Mutagen couldn't read.
+    /// 3 (0.3.1): adds the ship technician data.</summary>
+    public const int FormatVersion = 3;
 
     // Marks for the lines of records Mutagen couldn't read (0.2.0): "!links" = its own links (RefIndex.FailedIds),
     // "!cell-fields" = a cell's location or linked references (RefIndex.CellFieldFailedIds). A record can have both.
     const string FailedLinksMark = "!links";
     const string FailedCellFieldsMark = "!cell-fields";
+    // Marks for the ship technician data (0.3.1): FormKey, mark, EditorID; and NPC, mark, keyword FormKey.
+    const string EditorIdMark = "!editorid\t";
+    const string CarriesMark = "!carries\t";
 
     public string Key { get; }
     public string MadeUtc { get; }
     readonly Dictionary<FormKey, Tier> notStrong;
     readonly HashSet<FormKey> failedLinks;
     readonly HashSet<FormKey> failedCellFields;
+    readonly Dictionary<FormKey, string> editorIds;                  // the workbench, the VendorSM_ keywords, their carriers
+    readonly HashSet<(FormKey Npc, FormKey Keyword)> carriers;       // NPCs whose record carries a VendorSM_ keyword
     public HashSet<string> Plugins { get; }
 
     OfficialCache(string key, string madeUtc, Dictionary<FormKey, Tier> notStrong, HashSet<FormKey> failedLinks,
-        HashSet<FormKey> failedCellFields, IEnumerable<string> plugins)
+        HashSet<FormKey> failedCellFields, Dictionary<FormKey, string> editorIds,
+        HashSet<(FormKey Npc, FormKey Keyword)> carriers, IEnumerable<string> plugins)
     {
         Key = key;
         MadeUtc = madeUtc;
         this.notStrong = notStrong;
         this.failedLinks = failedLinks;
         this.failedCellFields = failedCellFields;
+        this.editorIds = editorIds;
+        this.carriers = carriers;
         Plugins = new HashSet<string>(plugins, StringComparer.OrdinalIgnoreCase);
     }
 
@@ -137,6 +148,8 @@ public sealed class OfficialCache
             var notStrong = new Dictionary<FormKey, Tier>();
             var failedLinks = new HashSet<FormKey>();
             var failedCellFields = new HashSet<FormKey>();
+            var editorIds = new Dictionary<FormKey, string>();
+            var carriers = new HashSet<(FormKey Npc, FormKey Keyword)>();
             string made = "?";
             foreach (var line in File.ReadLines(path))
             {
@@ -151,12 +164,16 @@ public sealed class OfficialCache
                     case "Weak": notStrong[fk] = Tier.Weak; break;
                     case "Dev": notStrong[fk] = Tier.Dev; break;
                     case "None": notStrong[fk] = Tier.None; break;
+                    case var s when s.StartsWith(EditorIdMark, StringComparison.Ordinal): editorIds[fk] = s[EditorIdMark.Length..]; break;
+                    case var s when s.StartsWith(CarriesMark, StringComparison.Ordinal) && FormKey.TryFactory(s.AsSpan(CarriesMark.Length), out var kw):
+                        carriers.Add((fk, kw)); break;
                     default: throw new InvalidDataException($"bad line: {line}");
                 }
             }
             Log.Write($"loaded the saved official scan {Log.Describe(path)}: {notStrong.Count:N0} records not strongly reached, " +
-                      $"{failedLinks.Count:N0} with links Mutagen couldn't read, {failedCellFields.Count:N0} cells with unreadable fields");
-            return new OfficialCache(key, made, notStrong, failedLinks, failedCellFields, officialPlugins);
+                      $"{failedLinks.Count:N0} with links Mutagen couldn't read, {failedCellFields.Count:N0} cells with unreadable fields, " +
+                      $"{carriers.Select(c => c.Npc).Distinct().Count():N0} NPCs with a technician keyword");
+            return new OfficialCache(key, made, notStrong, failedLinks, failedCellFields, editorIds, carriers, officialPlugins);
         }
         catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException)
         {
@@ -174,8 +191,22 @@ public sealed class OfficialCache
             if (w.TierOf[id] != Tier.Strong) notStrong[ix.KeyOf(id)] = w.TierOf[id];
         var failedLinks = ix.FailedIds.Select(ix.KeyOf).ToHashSet();
         var failedCellFields = ix.CellFieldFailedIds.Select(ix.KeyOf).ToHashSet();
+        var editorIds = new Dictionary<FormKey, string>();
+        var carriers = new HashSet<(FormKey Npc, FormKey Keyword)>();
+        foreach (var (id, edid) in ix.EditorIds)
+        {
+            if (ix.TypeOf(id) != "Keyword") continue;
+            if (string.Equals(edid, Rules.ShipBuilderWorkbench, StringComparison.OrdinalIgnoreCase)) editorIds[ix.KeyOf(id)] = edid;
+            if (!edid.StartsWith(Rules.TechnicianKeywordPrefix, StringComparison.OrdinalIgnoreCase)) continue;
+            editorIds[ix.KeyOf(id)] = edid;
+            foreach (var npc in w.TechniciansWith(id))
+            {
+                carriers.Add((ix.KeyOf(npc), ix.KeyOf(id)));
+                if (ix.EditorIdOf(npc) is { } name) editorIds[ix.KeyOf(npc)] = name;
+            }
+        }
         return new OfficialCache(KeyFor(dataDir, officialPlugins), DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm") + " UTC", notStrong,
-            failedLinks, failedCellFields, officialPlugins);
+            failedLinks, failedCellFields, editorIds, carriers, officialPlugins);
     }
 
     /// <summary>Writes the cache; a failure is logged, not fatal (the next run just scans again).</summary>
@@ -199,6 +230,11 @@ public sealed class OfficialCache
                     wtr.WriteLine($"{k}\t{FailedLinksMark}");
                 foreach (var k in failedCellFields.Select(k => k.ToString()).OrderBy(s => s, StringComparer.Ordinal))
                     wtr.WriteLine($"{k}\t{FailedCellFieldsMark}");
+                wtr.WriteLine("# ship technicians: FormKey<TAB>!editorid<TAB>EditorID, and NPC<TAB>!carries<TAB>keyword");
+                foreach (var (k, edid) in editorIds.OrderBy(kv => kv.Key.ToString(), StringComparer.Ordinal))
+                    wtr.WriteLine($"{k}\t{EditorIdMark}{edid}");
+                foreach (var line in carriers.Select(c => $"{c.Npc}\t{CarriesMark}{c.Keyword}").OrderBy(s => s, StringComparer.Ordinal))
+                    wtr.WriteLine(line);
             }
             File.Move(tmp, path, overwrite: true);
             Log.Write($"saved the official scan to {Log.Describe(path)}");
@@ -210,9 +246,12 @@ public sealed class OfficialCache
     }
 
     /// <summary>Adds the official records a small index refers to as roots at their saved tiers, and marks those Mutagen
-    /// couldn't read in the full scan the same way a full read would (0.2.0), so their verdict is CannotCheck as there.</summary>
+    /// couldn't read in the full scan the same way a full read would (0.2.0), so their verdict is CannotCheck as there.
+    /// First it adds the official technicians that carry a keyword the index refers to, so rule ship-technician works
+    /// as in a full read (0.3.1).</summary>
     public int SeedRoots(RefIndex ix)
     {
+        ix.AddSavedTechnicians(carriers, editorIds);
         var n = 0;
         var marked = 0;
         for (var id = 0; id < ix.NodeCount; id++)

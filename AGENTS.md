@@ -172,7 +172,7 @@ folder if it doesn't exist.
   `SF_CUT_CHECK_CACHE_DIR` environment variable; the old name `SFCUTCHECK_CACHE_DIR` still works for now, but the new name is preferred). Up to 0.1.8 it was
   in `%LOCALAPPDATA%\sfcutcheck`, which can be deleted. It holds about 520,000 lines (FormID and tier, about 15 MB). It's safe to delete,
   and it's rebuilt when the official files' sizes or dates change, or when an sf-cut-check update brings a new
-  Mutagen version (0.3.0 does).
+  Mutagen version (0.3.0 does) or saves more about the official files (0.3.1 does).
 
 ## 7. Outputs
 
@@ -213,10 +213,6 @@ folder if it doesn't exist.
   ship (including the placed ship a ship's own cells belong to) or script property leads to it (the `in` link in
   `why`; for a cell, `why` also lists the outside links into the references inside it). Interior test cells stay
   DevOnly. A cell the engine or a quest picks by keyword, with no link in the data, shows as not used.
-- **Ship technician recipes with the saved scan:** `scan --plugin` doesn't apply rule `ship-technician` to a mod's
-  own ship builder recipes when it uses the saved scan (the saved scan has no official EditorIDs), so they stay Maybe.
-  To check them, run `scan --plugin MyMod.esm --no-cache` (2 to 3 minutes, every time): the rule then applies, and the
-  report still lists only the mod's records.
 - **A mod that revives unused official content:** check it with `scan --plugin MyMod.esm --no-cache`. With the saved
   scan, a record in an unused official chain that the mod brings back can come out as a false Orphaned.
 - **Known gaps:** a `--log` name that is a hard link of a plugin isn't recognized; `--log` given twice leaves
