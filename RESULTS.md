@@ -88,7 +88,7 @@ Restoring it means adding one link from something the game uses (see "Using cut 
 
 ### CannotCheck
 
-**What it means:** the plugin reader couldn't read this record's links, so the tool doesn't know.
+**What it means:** the plugin reader couldn't read this record or its links, so the tool doesn't know.
 
 **In the game:** unknown. **Never treat it as cut.**
 

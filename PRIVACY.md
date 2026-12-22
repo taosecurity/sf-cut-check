@@ -24,10 +24,13 @@ sf-cut-check runs on your own computer. It collects no data and sends nothing an
   dates, and counts. No personal data beyond the folder paths on your computer.
 
 - The saved scan of the official files, `%LOCALAPPDATA%\sf-cut-check\official-<key>.txt` (about 15 MB): a list of
-  official record IDs and how far the scan reached them, plus the ship technicians and their keywords, so
-  `scan --plugin` can skip re-reading the game. It's made
-  by a plain `scan` or the first `scan --plugin`. When it saves one, it deletes the saved scans in the same folder
-  that this version can't use (made by another version of the tool).
+  official record IDs and how far the scan reached them, the records it couldn't read, the ship technicians and their
+  keywords, the official plugins' names, when and by which version it was made, and a hash of the Data folder (never
+  its path), so `scan --plugin` can skip re-reading the game. It's made by a plain `scan` or the first
+  `scan --plugin`.
+- When it saves one, it deletes these files in the same folder, and only ones with its own name and first line: saved
+  scans this version can't use, earlier saved scans of the same Data folder, and its own temporary files
+  (`official-<key>.txt.tmp`) over an hour old.
 
 Nothing else is written. Delete the report folder, the log file and the `%LOCALAPPDATA%\sf-cut-check` folder to remove
 everything sf-cut-check made (versions up to 0.1.8, called sfcutcheck, used `%LOCALAPPDATA%\sfcutcheck`).

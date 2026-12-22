@@ -9,7 +9,7 @@ using System.Diagnostics;
 using Mutagen.Bethesda.Plugins;
 using SfCutCheck;
 
-const string Version = "0.3.1";
+const string Version = "0.3.2";
 const string DefaultData = @"C:\Program Files (x86)\Steam\steamapps\common\Starfield\Data";
 const string Usage =
     "usage:\n" +
@@ -64,7 +64,9 @@ catch (UsageException e)
 catch (Exception e)
 {
     Log.Write($"stopped: {e}");
-    Console.Error.WriteLine($"sf-cut-check stopped: {e.GetType().Name}: {e.Message}");
+    Console.Error.WriteLine(e is Mutagen.Bethesda.Plugins.Exceptions.RecordException { FormKey: { } key } re
+        ? ResultText.StoppedAtRecordText($"{key}{(string.IsNullOrEmpty(re.EditorID) ? "" : " " + re.EditorID)}", re.ModKey?.ToString() ?? "a plugin", e.Message)
+        : $"sf-cut-check stopped: {e.GetType().Name}: {e.Message}");
     Console.Error.WriteLine("Run again with --log <file> and send that file with a bug report; it has the full error.");
     return 2;
 }
@@ -293,6 +295,11 @@ if (index.EnglishNameFallbacks.Count > 0)
                             string.Join(", ", index.EnglishNameFallbacks.Select(kv => $"{kv.Key} ({kv.Value:N0})")));
 if (officialCache != null)
     Log.Write($"seeded {officialCache.SeedRoots(index):N0} official records from the saved scan");
+if (ResultText.UnreadableText(index.FailedIds.Count) is { } unreadable)
+{
+    Log.Write(unreadable);
+    if (command != "scan") Console.Error.WriteLine($"  note: {unreadable}");   // scan prints it with its result
+}
 if (pluginName != null && !index.PluginsRead.Contains(pluginName, StringComparer.OrdinalIgnoreCase))
 {
     Console.Error.WriteLine($"couldn't read {pluginName}: it or one of its masters is missing or damaged ({string.Join(", ", index.Skipped.Select(BuildKit.GameData.Printable))}). Put the masters in the Data folder or next to the plugin.");
@@ -423,6 +430,7 @@ int Scan(Walk w)
         : $"The plugins read were {string.Join(", ", ix.PluginsRead)}.");
     if (ix.Skipped.Count > 0)
         checkedLines.Add($"These plugins were skipped, because they, or one of their masters, weren't found or are damaged: {string.Join(", ", ix.Skipped.Select(BuildKit.GameData.Printable))}.");
+    if (ResultText.UnreadableText(ix.FailedIds.Count) is { } unread) checkedLines.Add(unread);
     checkedLines.Add(onlyTypes != null || allTypes
         ? $"The table lists the records the game doesn't reach strongly, limited to {filter}."
         : "The table lists the records the game doesn't reach strongly, limited to content record types. Structure such as placed references, navmeshes and keywords is left out.");
@@ -443,6 +451,7 @@ int Scan(Walk w)
     Console.WriteLine("reports:");
     foreach (var f in files) Console.WriteLine($"    {Path.GetFullPath(f)}");
     if (ix.Skipped.Count > 0) Console.WriteLine($"skipped (not found, a master missing, or damaged): {string.Join(", ", ix.Skipped.Select(BuildKit.GameData.Printable))}");
+    if (ResultText.UnreadableText(ix.FailedIds.Count) is { } unreadNote) Console.WriteLine($"note: {unreadNote}");
     // The whole run, including the official scan in a first --plugin run (user's test 2026-11-11 showed "time: 0 s").
     Console.WriteLine($"time: {total.Elapsed.TotalSeconds:F0} s");
     if (result != null)

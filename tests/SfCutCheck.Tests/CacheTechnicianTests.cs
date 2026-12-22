@@ -7,6 +7,9 @@
 //                    start-game quest names, and two technicians nothing names.
 //   SctMod.esm       a "mod" with one recipe per case, a start-game quest that names one of the unused technicians,
 //                    and a technician of its own.
+using System.Diagnostics;
+using System.Globalization;
+using System.Text.RegularExpressions;
 using BuildKit;
 using Mutagen.Bethesda;
 using Mutagen.Bethesda.Plugins;
@@ -149,6 +152,57 @@ public sealed class CacheTechnicianTests : IDisposable
             Assert.Equal(4, w.RootCount(Rules.ShipTechnician));
             Assert.Equal(3, w.RootCount(Rules.Recipe));
         }
+    }
+
+    /// <summary>The real program on the two plugins. Returns the screen and the log.</summary>
+    (string Screen, string[] Log) Scan(params string[] args)
+    {
+        var log = Path.Combine(dir, "scan.log");
+        var psi = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true };
+        psi.Environment["SF_CUT_CHECK_CACHE_DIR"] = cacheDir;
+        foreach (var a in (string[])[Path.Combine(AppContext.BaseDirectory, "sf-cut-check.dll"), "scan", "--data", dir, "--out", Path.Combine(dir, "out"), "--log", log, .. args])
+            psi.ArgumentList.Add(a);
+        using var p = Process.Start(psi)!;
+        var stdout = p.StandardOutput.ReadToEndAsync();
+        var stderr = p.StandardError.ReadToEndAsync();
+        if (!p.WaitForExit(120_000)) { p.Kill(true); Assert.Fail("sf-cut-check ran past 120 seconds"); }
+        Assert.True(p.ExitCode is 0 or 1, stdout.Result + stderr.Result);
+        return (stdout.Result, File.ReadAllLines(log));
+    }
+
+    /// <summary>The number after each "root rule X" in the log, in file order.</summary>
+    static (string Rule, int Count)[] LogCounts(string[] log) =>
+        [.. log.Select(l => Regex.Match(l, @"  root rule (\S+): ([\d,]+) root")).Where(m => m.Success)
+               .Select(m => (m.Groups[1].Value, int.Parse(m.Groups[2].Value, NumberStyles.AllowThousands, CultureInfo.InvariantCulture)))
+               .OrderBy(x => x.Item1, StringComparer.Ordinal)];
+
+    [Fact]
+    public void TheLogHasTheSameRootCountsAsTheScreen()
+    {
+        // 0.3.2: the log counted the four technician recipes under "recipe" as well.
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "shared", "damaged-plugins", "SharedTest-Plain.esm"), Path.Combine(dir, "Starfield.esm"));
+        var (screen, log) = Scan("--plugins", $"{OfficialName},{ModName}");
+        var shown = Regex.Matches(screen, @"root rule (\S+) +\(\w+ *\) +([\d,]+)")
+            .Select(m => (m.Groups[1].Value, int.Parse(m.Groups[2].Value, NumberStyles.AllowThousands, CultureInfo.InvariantCulture)))
+            .OrderBy(x => x.Item1, StringComparer.Ordinal).ToArray();
+        Assert.Contains(("recipe", 3), shown);
+        Assert.Contains(("ship-technician", 4), shown);
+        Assert.Equal(shown, LogCounts(log));
+    }
+
+    [Fact]
+    public void TheLogCountsTheTechnicianRecipesOnceWithTheSavedScan()
+    {
+        // The gated recipes are looked for again once the saved scan's technicians are added; the log told both counts.
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "shared", "damaged-plugins", "SharedTest-Plain.esm"), Path.Combine(dir, "Starfield.esm"));
+        Scan();   // saves the scan of the official files
+        var (_, log) = Scan("--plugin", Path.Combine(dir, ModName));
+        Assert.Contains(log, l => l.Contains("loaded the saved official scan"));
+        Assert.Contains("ship-technician", Assert.Single(log, l => l.Contains("gated only by a technician keyword")));
+        var counts = LogCounts(log);
+        Assert.Contains(("recipe", 3), counts);
+        Assert.Contains(("ship-technician", 4), counts);
+        Assert.Equal(counts.Length, counts.Select(c => c.Rule).Distinct().Count());
     }
 
     public void Dispose()

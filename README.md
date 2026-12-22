@@ -79,7 +79,7 @@ shipped is gone in 0.2.0, so scripts must run `sf-cut-check.exe`.
 
 **Stand-alone exe (Windows 10 or 11, x64):**
 
-1. Download `sf-cut-check-0.3.1-win-x64.zip` and its `.sha256` file from the
+1. Download `sf-cut-check-0.3.2-win-x64.zip` and its `.sha256` file from the
    [releases page](https://github.com/taosecurity/sf-cut-check/releases).
 2. Right-click the zip, choose **Extract All...**, and pick a folder, for example `C:\Tools\sf-cut-check`.
 3. Open a command prompt in that folder: open the folder in File Explorer, click the address bar at the top, type
@@ -93,7 +93,7 @@ Nothing else is needed: the exe has .NET 10 inside it, so you don't install .NET
 To check that the zip is the one that was published, run this in the folder you downloaded it to, and compare the
 hash it prints with the one in the `.sha256` file:
 
-    certutil -hashfile sf-cut-check-0.3.1-win-x64.zip SHA256
+    certutil -hashfile sf-cut-check-0.3.2-win-x64.zip SHA256
 
 **The exe isn't code-signed.** The first time you run it, Windows SmartScreen may show "Windows protected your PC".
 Click **More info**, then **Run anyway**. Some antivirus tools are also wary of unsigned single-file .NET programs,
@@ -138,7 +138,7 @@ Each reported record gets one verdict:
 | **DevOnly** | Only Bethesda's test and debug cells lead to it (cells named with words like `QA`, `Test`, `Debug`, `zz`). |
 | **Orphaned** | Something links to it, but only records the game itself never reaches (for example an item in a leveled list no one uses). |
 | **Unreferenced** | Nothing links to it at all. |
-| **CannotCheck** | The plugin reader couldn't read this record's links. sf-cut-check never calls these cut. |
+| **CannotCheck** | The plugin reader couldn't read this record or its links. sf-cut-check never calls these cut. |
 
 Records the game does reach aren't listed (they're counted in the summary). Structure records, such as placed
 references, navmeshes and keywords, are left out unless you ask for `--all-types`.
@@ -212,10 +212,13 @@ and saves the result. Later runs, for any mod, read only your mod and its master
 The console says which happened. The saved scan is used only while your official files are unchanged: after a
 Starfield update, or when you add or remove a Creation, the next run scans again by itself. It also scans again
 after an sf-cut-check update that brings a new version of its plugin reader (Mutagen), as 0.3.0 does, or that
-saves more about the official files, as 0.3.1 does. `--no-cache` reads the
-official files for that run only and doesn't save them; a plain `sf-cut-check scan` rebuilds the saved scan.
+changes what is saved or the rules, as 0.3.1 and 0.3.2 do. Each Data folder has its own saved scan, so a moved or
+copied game folder is scanned once more. `--no-cache` reads the official files for that run only and doesn't save
+them; a plain `sf-cut-check scan` rebuilds the saved scan.
+
 Saving a scan also deletes, from the same folder, the saved scans that this version can't use (made with another
-Mutagen, file layout or rule set).
+Mutagen, file layout or rule set), the earlier saved scans of the same Data folder, and temporary files
+(`official-*.txt.tmp`) over an hour old that an interrupted save left.
 
 The saved scan lives in `%LOCALAPPDATA%\sf-cut-check`, or in the folder named by the `SF_CUT_CHECK_CACHE_DIR` environment variable (the old name `SFCUTCHECK_CACHE_DIR` still
 works for now, but the new name is preferred). Up to 0.1.8 it was in
@@ -307,7 +310,7 @@ the record and link counts, any records the plugin reader failed on, the startin
 written, and the full error if the run stops. Attach it to a bug report.
 
 Exit codes: **0** done; **1** `why` couldn't find a record, or `scan --plugin` found content records nothing reaches (the types chosen with `--types` or `--all-types`, when given); **3** `scan --plugin` found none, but some records could not be checked (CannotCheck); **2**
-couldn't run (an unknown option, a `--types` name that is not a record type, an option given without its value, no `Starfield.esm` in the Data folder, a folder it can't write to, a plugin or master
+couldn't run (a record it can't read that is stored inside a cell, a worldspace or a quest, an unknown option, a `--types` name that is not a record type, an option given without its value, no `Starfield.esm` in the Data folder, a folder it can't write to, a plugin or master
 it can't find). Every error message says what to change.
 
 ## Known limits
@@ -321,14 +324,19 @@ it can't find). Every error message says what to change.
 - **Interior cells are reached only through links.** An interior that only a script loads by its ID, or only the
   ship builder or an outpost uses, comes out Orphaned or Maybe.
 - **A mod that revives unused official content: check it with `--no-cache`.** With the saved scan, a tier that the
-  mod raises doesn't flow through official records the mod doesn't override, so a record in an unused official chain
-  that the mod brings back can come out as a false Orphaned. `scan --plugin MyMod.esm --no-cache` gives the right answer.
+  mod raises doesn't flow through official records the mod doesn't override. So a record in an unused official chain
+  that the mod brings back can come out as a false Orphaned, and a ship builder recipe (and what it makes) as a false
+  Maybe. `scan --plugin MyMod.esm --no-cache` gives the right answer.
+- **A record that can't be read** is CannotCheck unless the game reaches it, and what only it uses can look unused.
+  When a quest or worldspace itself can't be read, the records stored inside it aren't listed at all.
+- **Some unreadable records still stop the run** (exit code 2): an interior cell, or a record stored inside a cell, a
+  worldspace or a quest. The message names the record, except for a cell of a worldspace.
 - **A few engine-picked cells stay "not used".** About 20 cells that the engine chooses by itself have no link in
   the data, so they show as not used until a starting point is proven.
 - **Some rare cases aren't handled:** a record a mod adds with an official plugin's FormKey (injected by hand in
-  xEdit) is treated as a starting point; a lone condition with the OR flag isn't treated as gated; a record whose
-  first version can't be read stays CannotCheck even if a later override reads; a condition the reader can't read
-  counts its links as uses (`--log` records it).
+  xEdit) is treated as a starting point; a condition the reader can't read counts its links as uses (`--log` records
+  it). A record that couldn't be read stays CannotCheck when the later version is a partial form (one that holds only
+  some fields), or when it is a cell whose location or linked references couldn't be read.
 - **`--log` and plugin names.** A `--log` name that is a hard link of a plugin isn't recognized as one, so it isn't
   refused.
 - **Long-path `--log` names.** A `--log` path written with the `\\?\` long-path prefix is refused, because its colon

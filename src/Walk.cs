@@ -86,8 +86,12 @@ public sealed class Walk
                 if (tier == Tier.Strong) PromoteTechnicianRecipes(queue);
             } while (queue.Count > 0);
         }
+        // The counts the screen and the reports show. They are logged here, not when the index is built, because only the
+        // walk knows which recipes count under ship-technician instead of recipe (0.3.2).
+        foreach (var g in ix.Roots.GroupBy(r => r.Rule).OrderBy(g => g.Key.Tier))
+            Log.Write($"root rule {g.Key.Name}: {ResultText.P(RootCount(g.Key), "root")}");
         if (ix.TechnicianGates.Count > 0)
-            Log.Write($"root rule {Rules.ShipTechnician.Name}: {TechnicianRoots:N0} roots (ship builder recipes a reached technician offers, " +
+            Log.Write($"root rule {Rules.ShipTechnician.Name}: {ResultText.P(TechnicianRoots, "root")} (ship builder recipes a reached technician offers, " +
                       $"of {ix.TechnicianGates.Count:N0} gated only by a technician keyword)");
     }
 
@@ -183,7 +187,7 @@ public sealed class Walk
         // An interior cell's own placed references ("in" links) and the records inside it (its navmeshes name their
         // cell) don't count: a cell nothing outside leads to is Unreferenced.
         foreach (var (from, _) in InboundFromOutside(id))
-            if (Index.Defined.Contains(from)) return Verdict.Orphaned;
+            if (Index.Defined.Contains(from) || Index.UnreachedOfficial.Contains(from)) return Verdict.Orphaned;
         return Verdict.Unreferenced;
     }
 

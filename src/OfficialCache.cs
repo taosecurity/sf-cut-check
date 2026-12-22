@@ -8,7 +8,7 @@
 // workbench and the VendorSM_ keywords, and the NPCs whose record carries one of those keywords.
 //
 // When it's used: the key is each official plugin's name, size and modified time, plus the tool's rules version, the
-// file format and (since 0.3.0) the Mutagen version that read the plugins. A Starfield patch, adding or removing a
+// file format, (since 0.3.0) the Mutagen version that read the plugins and (since 0.3.2) the Data folder. A Starfield patch, adding or removing a
 // Creation, or a tool update with a new Mutagen changes the key, and the scan runs again by itself.
 //
 // One known gap: a tier that a mod raises doesn't flow through official records the mod doesn't override, so a mod that
@@ -28,13 +28,13 @@ namespace SfCutCheck;
 public sealed class OfficialCache
 {
     /// <summary>Change this whenever Rules.cs or the walk changes what counts as reached, so old caches are rebuilt.</summary>
-    public const string RulesVersion = "rules-2026-11-20d";
+    public const string RulesVersion = "rules-2026-12-22";
 
     /// <summary>The layout of the saved file. Change it whenever what's saved changes, so an older file isn't misread:
     /// it's part of the key, so an older file is simply not found and the scan runs again. Kept apart from RulesVersion
     /// (a format change doesn't change any official verdict). 2 (0.2.0): adds the records Mutagen couldn't read.
-    /// 3 (0.3.1): adds the ship technician data.</summary>
-    public const int FormatVersion = 3;
+    /// 3 (0.3.1): adds the ship technician data. 4 (0.3.2): adds the Data folder it belongs to (a hash).</summary>
+    public const int FormatVersion = 4;
 
     // Marks for the lines of records Mutagen couldn't read (0.2.0): "!links" = its own links (RefIndex.FailedIds),
     // "!cell-fields" = a cell's location or linked references (RefIndex.CellFieldFailedIds). A record can have both.
@@ -45,6 +45,7 @@ public sealed class OfficialCache
     const string CarriesMark = "!carries\t";
 
     public string Key { get; }
+    readonly string folder;                                          // FolderId of the Data folder it belongs to
     public string MadeUtc { get; }
     readonly Dictionary<FormKey, Tier> notStrong;
     readonly HashSet<FormKey> failedLinks;
@@ -53,11 +54,12 @@ public sealed class OfficialCache
     readonly HashSet<(FormKey Npc, FormKey Keyword)> carriers;       // NPCs whose record carries a VendorSM_ keyword
     public HashSet<string> Plugins { get; }
 
-    OfficialCache(string key, string madeUtc, Dictionary<FormKey, Tier> notStrong, HashSet<FormKey> failedLinks,
+    OfficialCache(string key, string folder, string madeUtc, Dictionary<FormKey, Tier> notStrong, HashSet<FormKey> failedLinks,
         HashSet<FormKey> failedCellFields, Dictionary<FormKey, string> editorIds,
         HashSet<(FormKey Npc, FormKey Keyword)> carriers, IEnumerable<string> plugins)
     {
         Key = key;
+        this.folder = folder;
         MadeUtc = madeUtc;
         this.notStrong = notStrong;
         this.failedLinks = failedLinks;
@@ -122,14 +124,24 @@ public sealed class OfficialCache
     public static string KeyFor(string dataDir, IReadOnlyList<string> officialPlugins, string readerVersion)
     {
         var sb = new StringBuilder(RulesVersion).Append('\n').Append("format ").Append(FormatVersion).Append('\n')
-            .Append("reader ").Append(readerVersion).Append('\n');
+            .Append("reader ").Append(readerVersion).Append('\n').Append("folder ").Append(FolderId(dataDir)).Append('\n');
         foreach (var p in officialPlugins)
         {
             var fi = new FileInfo(Path.Combine(dataDir, p));
             sb.Append(p.ToLowerInvariant()).Append('|').Append(fi.Exists ? fi.Length : -1).Append('|')
               .Append(fi.Exists ? fi.LastWriteTimeUtc.Ticks : 0).Append('\n');
         }
-        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString())))[..16].ToLowerInvariant();
+        return Hash(sb.ToString());
+    }
+
+    static string Hash(string s) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(s)))[..16].ToLowerInvariant();
+
+    /// <summary>Which Data folder a saved scan belongs to: a hash of its full path, never the path itself (0.3.2). It's
+    /// part of the key, so two folders with the same files don't share a file that a scan of one of them removes.</summary>
+    static string FolderId(string dataDir)
+    {
+        var full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(dataDir));
+        return Hash(OperatingSystem.IsWindows() ? full.ToUpperInvariant() : full);
     }
 
     static string PathFor(string dir, string key) => Path.Combine(dir, $"official-{key}.txt");
@@ -174,7 +186,7 @@ public sealed class OfficialCache
             Log.Write($"loaded the saved official scan {Log.Describe(path)}: {notStrong.Count:N0} records not strongly reached, " +
                       $"{failedLinks.Count:N0} with links Mutagen couldn't read, {failedCellFields.Count:N0} cells with unreadable fields, " +
                       $"{carriers.Select(c => c.Npc).Distinct().Count():N0} NPCs with a technician keyword");
-            return new OfficialCache(key, made, notStrong, failedLinks, failedCellFields, editorIds, carriers, officialPlugins);
+            return new OfficialCache(key, FolderId(dataDir), made, notStrong, failedLinks, failedCellFields, editorIds, carriers, officialPlugins);
         }
         catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException)
         {
@@ -206,7 +218,7 @@ public sealed class OfficialCache
                 if (ix.EditorIdOf(npc) is { } name) editorIds[ix.KeyOf(npc)] = name;
             }
         }
-        return new OfficialCache(KeyFor(dataDir, officialPlugins), DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm") + " UTC", notStrong,
+        return new OfficialCache(KeyFor(dataDir, officialPlugins), FolderId(dataDir), DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm") + " UTC", notStrong,
             failedLinks, failedCellFields, editorIds, carriers, officialPlugins);
     }
 
@@ -223,6 +235,7 @@ public sealed class OfficialCache
                 wtr.WriteLine(FirstLine);
                 wtr.WriteLine($"# made {MadeUtc}");
                 wtr.WriteLine($"{BuildLine}{string.Join(", ", officialPlugins)}");
+                wtr.WriteLine(FolderLine);
                 wtr.WriteLine("# records not strongly reached (every other official record is): FormKey<TAB>tier");
                 foreach (var (k, t) in notStrong.OrderBy(kv => kv.Key.ToString(), StringComparer.Ordinal))
                     wtr.WriteLine($"{k}\t{(t == Tier.None ? "None" : t.ToString())}");
@@ -239,7 +252,7 @@ public sealed class OfficialCache
             }
             File.Move(tmp, path, overwrite: true);
             Log.Write($"saved the official scan to {Log.Describe(path)}");
-            RemoveUnusable(dir);
+            RemoveOld(dir, path);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -252,20 +265,44 @@ public sealed class OfficialCache
     // The third line of a saved scan up to its plugin list: what made it.
     static string BuildLine => $"# {RulesVersion}; format {FormatVersion}; Mutagen {ReaderVersion}; plugins: ";
 
-    /// <summary>Removes the saved scans in this folder that this build can't use (another Mutagen, file format or rules
-    /// version), which would otherwise stay for good (0.3.1). Only files with the tool's own name and first line; a scan
-    /// by this same build for other game files (a second Data folder) stays.</summary>
-    static void RemoveUnusable(string dir)
+    // The fourth line: the Data folder it belongs to.
+    string FolderLine => $"# data folder {folder}";
+
+    /// <summary>After a save, removes the files in this folder that would otherwise stay for good: the saved scans this
+    /// build can't use (another Mutagen, file format or rules version; 0.3.1), the earlier ones of the same Data folder,
+    /// and what a save that was interrupted over an hour ago left (.tmp; a newer one may be another run saving) (0.3.2).
+    /// Only files with the tool's own name and first line; a scan by this same build of another Data folder stays.</summary>
+    void RemoveOld(string dir, string saved)
     {
-        foreach (var old in Directory.GetFiles(dir, "official-*.txt"))
+        string[] files;
+        try { files = Directory.GetFiles(dir, "official-*"); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            if (!Regex.IsMatch(Path.GetFileName(old), "^official-[0-9a-f]{16}\\.txt$")) continue;
+            // The new scan is saved by now, so this is no failed save (0.3.2).
+            Log.Write($"couldn't look for old saved scans in {dir}: {e.Message} (you can delete them)");
+            return;
+        }
+        foreach (var old in files)
+        {
+            var name = Regex.Match(Path.GetFileName(old), "^official-[0-9a-f]{16}\\.txt(\\.tmp)?$");
+            if (!name.Success || Path.GetFileName(old) == Path.GetFileName(saved)) continue;
             try
             {
-                var head = File.ReadLines(old).Take(3).ToList();
-                if (head.Count < 3 || head[0] != FirstLine || head[2].StartsWith(BuildLine, StringComparison.Ordinal)) continue;
+                var head = File.ReadLines(old).Take(4).ToList();
+                string why;
+                if (name.Groups[1].Success)
+                {
+                    // One stopped early can be empty or end inside the first line.
+                    var ours = head.Count == 0 || head[0] == FirstLine || head.Count == 1 && FirstLine.StartsWith(head[0], StringComparison.Ordinal);
+                    if (!ours || File.GetLastWriteTimeUtc(old) > DateTime.UtcNow.AddHours(-1)) continue;
+                    why = "left by a save that was interrupted";
+                }
+                else if (head.Count < 3 || head[0] != FirstLine) continue;
+                else if (!head[2].StartsWith(BuildLine, StringComparison.Ordinal)) why = "a saved scan this version can't use";
+                else if (head.Count > 3 && head[3] == FolderLine) why = "an earlier saved scan of the same Data folder";
+                else continue;
                 File.Delete(old);
-                Log.Write($"removed {old}: a saved scan this version can't use");
+                Log.Write($"removed {old}: {why}");
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
@@ -287,7 +324,8 @@ public sealed class OfficialCache
         {
             var k = ix.KeyOf(id);
             if (!IsOfficial(k)) continue;
-            if (failedLinks.Contains(k) && ix.FailedIds.Add(id)) { marked++; Unreadable(k, "links"); }
+            // The plugin's own whole version of the record decides, as in a full read (0.3.2).
+            if (failedLinks.Contains(k) && !ix.HasWholeVersion(id) && ix.FailedIds.Add(id)) { marked++; Unreadable(k, "links"); }
             if (failedCellFields.Contains(k) && ix.CellFieldFailedIds.Add(id)) { marked++; Unreadable(k, "cell location or linked references"); }
             var rule = TierOf(k) switch
             {
@@ -296,7 +334,7 @@ public sealed class OfficialCache
                 Tier.Dev => Rules.OfficialDev,
                 _ => null,
             };
-            if (rule == null) continue;
+            if (rule == null) { ix.UnreachedOfficial.Add(id); continue; }
             ix.Roots.Add((id, rule));
             n++;
         }

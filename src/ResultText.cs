@@ -39,6 +39,17 @@ public static class ResultText
         $"{damaged} can't be read: its header is empty, cut short or damaged" +
         (isThePlugin ? "" : $" (it is one of {pluginName}'s masters, or a master of one of them)") + ". The file was not read.";
 
+    /// <summary>The note on records Mutagen couldn't read, for the screen, the report and the log (0.3.2). Null when there
+    /// are none.</summary>
+    public static string? UnreadableText(int n) => n == 0 ? null
+        : $"{P(n, "record")} couldn't be read, in whole or in part; one the game doesn't reach is CannotCheck. A record that only {(n == 1 ? "it uses" : "they use")} can look unused, " +
+          "so check such a record in the Creation Kit or xEdit before you call it cut. --log <file> lists each record that couldn't be read.";
+
+    /// <summary>The error when a record that can't be read stops the run (0.3.2): names the record.</summary>
+    public static string StoppedAtRecordText(string record, string plugin, string error) =>
+        $"sf-cut-check stopped: record {record} in {plugin} couldn't be read: {error}\n" +
+        "A record stored inside another one (in a cell, a worldspace or a quest) can't be skipped, so nothing was checked.";
+
     /// <summary>The header line of one find text: the match count, then the count per verdict (none when 0 match).</summary>
     public static string FindHeader(string text, bool word, int hits, IEnumerable<(Verdict V, int N)> byVerdict)
     {

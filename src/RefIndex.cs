@@ -13,6 +13,7 @@
 using BuildKit;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Plugins.Aspects;
+using Mutagen.Bethesda.Plugins.Exceptions;
 using Mutagen.Bethesda.Plugins.Records;
 using Mutagen.Bethesda.Starfield;
 using Mutagen.Bethesda.Strings;
@@ -61,6 +62,14 @@ public sealed class RefIndex
     public readonly Dictionary<string, long> EnglishNameFallbacks = new(StringComparer.OrdinalIgnoreCase);
     public string? NameOf(int id) => Names.GetValueOrDefault(id);
     public readonly HashSet<int> Defined = new();
+    /// <summary>`scan --plugin` with the saved scan: official records the plugin's records name that the saved scan lists
+    /// as not reached. They exist, so what they lead to is Orphaned, not Unreferenced (0.3.2).</summary>
+    public readonly HashSet<int> UnreachedOfficial = new();
+    // Records of which only partial forms were read: those hold some fields, and the rest is in an earlier version.
+    readonly HashSet<int> partialOnly = new();
+    /// <summary>Whether a whole version of the record (not only a partial form) is among the plugins read (0.3.2).</summary>
+    public bool HasWholeVersion(int id) => Defined.Contains(id) && !partialOnly.Contains(id);
+    const int PartialFormFlag = 0x4000;
     /// <summary>Records that are roots by themselves (worldspaces and interior cells are added by AddWorldRoots).</summary>
     public readonly List<(int Id, RootRule Rule)> Roots = new();
     public readonly List<string> PluginsRead = new();
@@ -89,6 +98,7 @@ public sealed class RefIndex
 
     /// <summary>The one keyword a recipe's conditions test, when every condition is either "HasKeyword K == 1" on the
     /// subject or "GetLevel >= N" on the player reference, all joined by AND and with only one keyword. Null otherwise.
+    /// The OR flag of a lone condition joins it to nothing, so it doesn't count (0.3.2).
     /// Whether the keyword is a technician's (VendorSM_) and the workbench the ship builder is checked later, by
     /// EditorID.</summary>
     public static FormKey? TechnicianKeyword(IConstructibleObjectGetter c)
@@ -98,7 +108,7 @@ public sealed class RefIndex
         FormKey? kw = null;
         foreach (var cd in conds)
         {
-            if (cd.Flags.HasFlag(Condition.Flag.OR)) return null;
+            if (conds.Count > 1 && cd.Flags.HasFlag(Condition.Flag.OR)) return null;
             var d = cd.Data;
             var value = (cd as IConditionFloatGetter)?.ComparisonValue;
             if (d is IHasKeywordConditionDataGetter hk && d.RunOnType == Condition.RunOnType.Subject
@@ -138,8 +148,6 @@ public sealed class RefIndex
             if (kw >= 0 && string.Equals(EditorIdOf(wb), Rules.ShipBuilderWorkbench, StringComparison.OrdinalIgnoreCase)
                 && EditorIdOf(kw) is { } k && k.StartsWith(Rules.TechnicianKeywordPrefix, StringComparison.OrdinalIgnoreCase))
                 TechnicianGates.Add((recipe, kw));
-        Log.Write($"ship builder recipes gated only by a technician keyword (rule {Rules.ShipTechnician.Name}): {TechnicianGates.Count:N0} " +
-                  $"of {recipeGates.Count:N0} recipes read, using {TechnicianGates.Select(g => g.Keyword).Distinct().Count():N0} keywords");
     }
     /// <summary>Form lists whose AddToList names another list (0.1.9): each version counts once.</summary>
     public int AddToListLinks;
@@ -196,7 +204,7 @@ public sealed class RefIndex
         }
         catch (Exception e)
         {
-            if (record && FailedIds.Add(self)) Failed.Add((r.FormKey, type, $"{e.GetType().Name}: {e.Message}"));
+            if (record) Unreadable(r.FormKey, self, type, e);
             return null;
         }
         Dictionary<FormKey, int>? inConditions = null;
@@ -255,6 +263,42 @@ public sealed class RefIndex
         else LinksByType[type] = LinksByType.GetValueOrDefault(type) + 1;
     }
 
+    static readonly System.Reflection.PropertyInfo[] Groups =
+        [.. typeof(IStarfieldModGetter).GetProperties().Where(p => typeof(IMajorRecordGetterEnumerable).IsAssignableFrom(p.PropertyType))];
+
+    /// <summary>Every record of a plugin, in the order mod.EnumerateMajorRecords() gives them (0.3.2). A record Mutagen
+    /// fails on is passed to onUnreadable (its FormKey, type and error) and the next one is read; Mutagen's own loop ends
+    /// there, which used to end the whole scan. Records stored inside another (in a cell, a worldspace or a quest) can't
+    /// be read around: a failure there still throws.</summary>
+    public static IEnumerable<IMajorRecordGetter> RecordsOf(IStarfieldModGetter mod, Action<FormKey, string, Exception> onUnreadable)
+    {
+        foreach (var property in Groups)
+        {
+            var value = property.GetValue(mod, System.Reflection.BindingFlags.DoNotWrapExceptions, null, null, null);
+            if (value is not IGroupGetter group)   // Cells: a list of blocks, not of records
+            {
+                foreach (var r in ((IMajorRecordGetterEnumerable)value!).EnumerateMajorRecords()) yield return r;
+                continue;
+            }
+            foreach (var key in group.FormKeys)
+            {
+                IMajorRecordGetter record;
+                try { record = group[key]; }
+                catch (Exception e) { onUnreadable(key, group.ContainedRecordRegistration.Name, e); continue; }
+                yield return record;
+                if (record is IMajorRecordGetterEnumerable holder)
+                    foreach (var r in holder.EnumerateMajorRecords()) yield return r;
+            }
+        }
+    }
+
+    /// <summary>Marks a record Mutagen couldn't read (all of it, or one of the fields the scan needs), so it is
+    /// CannotCheck and the scan goes on (0.3.2).</summary>
+    void Unreadable(FormKey key, int self, string type, Exception e)
+    {
+        if (FailedIds.Add(self)) Failed.Add((key, type, $"{e.GetType().Name}: {e.Message}"));
+    }
+
     public static RefIndex Build(string dataDir, IReadOnlyList<string> plugins, ISet<string> skipTypes, Action<string> progress,
         IEnumerable<string>? extraDirs = null, Language language = Language.English)
     {
@@ -293,12 +337,29 @@ public sealed class RefIndex
             // A plugin that isn't localized keeps its names in the record, in whatever language its author wrote, so
             // its names aren't counted as "kept in English" (0.1.9 review).
             var localized = mod.UsingLocalization;
-            foreach (var r in mod.EnumerateMajorRecords())
+            void WholeRecordUnreadable(FormKey key, string type, Exception e)
+            {
+                if (skipTypes.Contains(type)) return;
+                var id = ix.Id(key);
+                ix.Defined.Add(id);
+                if (ix.typeOf[id] == 255) ix.typeOf[id] = ix.TypeId(type);
+                if (e is RecordException { EditorID: { Length: > 0 } edid }) ix.EditorIds[id] = edid;
+                ix.Unreadable(key, id, type, e);
+            }
+            foreach (var r in RecordsOf(mod, WholeRecordUnreadable))
             {
                 var type = TypeName(r);
                 if (skipTypes.Contains(type)) continue;
                 n++;
                 var self = ix.Id(r.FormKey);
+                // A whole version replaces an earlier one that couldn't be read, so its mark goes (0.3.2); if this one
+                // can't be read either, it's marked again below. A partial form replaces only the fields it holds.
+                if ((r.MajorRecordFlagsRaw & PartialFormFlag) != 0) { if (!ix.Defined.Contains(self)) ix.partialOnly.Add(self); }
+                else
+                {
+                    ix.partialOnly.Remove(self);
+                    if (ix.FailedIds.Remove(self)) ix.Failed.RemoveAll(f => f.Key == r.FormKey);
+                }
                 ix.Defined.Add(self);
                 ix.typeOf[self] = ix.TypeId(type);
                 if (!IsPlaced(type) && r.EditorID is { Length: > 0 } edid) ix.EditorIds[self] = edid;
@@ -316,7 +377,8 @@ public sealed class RefIndex
                     }
                     catch (Exception e) { ix.NameFailures++; if (ix.NameFailures <= 5) Log.Write($"name of {r.FormKey} ({type}) unreadable: {e.GetType().Name}: {e.Message}"); }
                 }
-                if (Rules.RootOf(r) is { } rule) ix.Roots.Add((self, rule));
+                try { if (Rules.RootOf(r) is { } rule) ix.Roots.Add((self, rule)); }
+                catch (Exception e) { ix.Unreadable(r.FormKey, self, type, e); }
                 if (r is IConstructibleObjectGetter cobj)
                 {
                     // The last version read decides (a later override with other conditions replaces the gate).
@@ -344,9 +406,13 @@ public sealed class RefIndex
                     }
                     catch (Exception e) { ix.CellFieldFailed(r.FormKey, self, "linked references", e); }
                 }
-                foreach (var owner in Rules.OwnersOf(r))
-                    if (!owner.IsNull) ix.Add(ix.Id(owner), self, LinkKind.Owns, type);
-                if (r is IFormListGetter { AddToList.IsNull: false }) ix.AddToListLinks++;
+                try
+                {
+                    foreach (var owner in Rules.OwnersOf(r))
+                        if (!owner.IsNull) ix.Add(ix.Id(owner), self, LinkKind.Owns, type);
+                    if (r is IFormListGetter { AddToList.IsNull: false }) ix.AddToListLinks++;
+                }
+                catch (Exception e) { ix.Unreadable(r.FormKey, self, type, e); }
 
                 // If Mutagen fails on the record's links (often because of one navmesh inside a cell), keep going with
                 // no links of its own, so the records inside it still get their "contains" links.
@@ -439,7 +505,6 @@ public sealed class RefIndex
         ix.Roots.Clear();
         ix.Roots.AddRange(distinct);
         foreach (var f in ix.Failed) Log.Write($"Mutagen failed on {f.Type} {f.Key}: {f.Error} (its own links are left out; see MUTAGEN-GAPS.md)");
-        foreach (var g in ix.Roots.GroupBy(r => r.Rule)) Log.Write($"root rule {g.Key.Name}: {g.Count():N0} roots");
         Log.Write($"names read: {ix.Names.Count:N0}; unreadable: {ix.NameFailures}");
         if (ix.CellFieldFailures > 0)
             Log.Write($"cell fields unreadable: {ix.CellFieldFailures:N0} in {ix.CellFieldFailedIds.Count:N0} cell(s); those not reached are CannotCheck");

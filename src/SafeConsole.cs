@@ -22,8 +22,8 @@ public sealed class SafeConsoleWriter(TextWriter inner) : TextWriter
     static bool Invisible(char c) => c >= 0xA0 && CharUnicodeInfo.GetUnicodeCategory(c) is UnicodeCategory.Format or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator;
 
     // The same beyond the Basic Multilingual Plane (0.3.1), where a character is a surrogate pair: Cf, and the whole tag
-    // block U+E0000 to U+E007F, unassigned code points included.
-    static bool Invisible(Rune r) => r.Value is >= 0xE0000 and <= 0xE007F || Rune.GetUnicodeCategory(r) == UnicodeCategory.Format;
+    // block U+E0000 to U+E007F, unassigned code points included, and the variation selectors U+E0100 to U+E01EF (0.3.2).
+    static bool Invisible(Rune r) => r.Value is (>= 0xE0000 and <= 0xE007F) or (>= 0xE0100 and <= 0xE01EF) || Rune.GetUnicodeCategory(r) == UnicodeCategory.Format;
 
     static bool Unsafe(char c) => Control(c) || Invisible(c);
 

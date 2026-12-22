@@ -1,7 +1,7 @@
 # sf-cut-check: instructions for AI assistants
 
 These steps are for an AI assistant (or anyone) helping a Starfield player or mod author use sf-cut-check. Every
-command here was run once on sf-cut-check 0.3.1 before release. The [README](README.md) has the full description.
+command here was run once on sf-cut-check 0.3.2 before release. The [README](README.md) has the full description.
 
 ## 1. What it is for
 
@@ -30,16 +30,16 @@ Don't use it:
 
 ## 3. Install
 
-Pick one. Files come from https://github.com/taosecurity/sf-cut-check/releases (version 0.3.1 shown here).
+Pick one. Files come from https://github.com/taosecurity/sf-cut-check/releases (version 0.3.2 shown here).
 
-1. **Stand-alone exe (Windows):** download `sf-cut-check-0.3.1-win-x64.zip` and its `.sha256` file, check the checksum,
+1. **Stand-alone exe (Windows):** download `sf-cut-check-0.3.2-win-x64.zip` and its `.sha256` file, check the checksum,
    and unzip it:
 
-       certutil -hashfile sf-cut-check-0.3.1-win-x64.zip SHA256
+       certutil -hashfile sf-cut-check-0.3.2-win-x64.zip SHA256
        mkdir C:\Tools\sf-cut-check
-       tar -xf sf-cut-check-0.3.1-win-x64.zip -C C:\Tools\sf-cut-check
+       tar -xf sf-cut-check-0.3.2-win-x64.zip -C C:\Tools\sf-cut-check
 
-   Compare the printed hash with the one in `sf-cut-check-0.3.1-win-x64.zip.sha256`. The program is then
+   Compare the printed hash with the one in `sf-cut-check-0.3.2-win-x64.zip.sha256`. The program is then
    `C:\Tools\sf-cut-check\sf-cut-check.exe`.
 
    The tool was called `sfcutcheck` up to 0.1.8. The `sfcutcheck.cmd` alias that 0.1.9 shipped is gone in 0.2.0:
@@ -57,13 +57,13 @@ Pick one. Files come from https://github.com/taosecurity/sf-cut-check/releases (
        dotnet test tests/SfCutCheck.Tests
 
    The program is then `src/bin/Release/net10.0/sf-cut-check` (`sf-cut-check.exe` on Windows). The tests need no game
-   files: 281 pass.
+   files: 315 pass.
 
 ## 4. Prove the install works
 
     sf-cut-check --version
 
-Its first line is `sf-cut-check 0.3.1 by Richard Bejtlich - GPL-3.0 - https://github.com/taosecurity/sf-cut-check`
+Its first line is `sf-cut-check 0.3.2 by Richard Bejtlich - GPL-3.0 - https://github.com/taosecurity/sf-cut-check`
 (two credit lines follow). Every other command prints that same first line on stderr. `--version` doesn't
 read the game, so then run any real command (step 5.1, or a `why` from step 5.4) to prove it can find and read the
 game files.
@@ -99,7 +99,7 @@ folder if it doesn't exist.
 
    Tell the user that the official files are scanned too, because a mod's records are usually reached through
    Bethesda's records. The first run takes 2-3 minutes and saves that scan. Later runs for any mod take seconds while
-   the official files and sf-cut-check's Mutagen version are unchanged. The console says "against the saved scan" when it's used. `--no-cache` scans the
+   the official files are unchanged; a tool update can also cause a new scan (step 6). The console says "against the saved scan" when it's used. `--no-cache` scans the
    official files again.
 
 4. **Explain one record or several:**
@@ -171,9 +171,10 @@ folder if it doesn't exist.
 - **The saved scan of the official files:** `%LOCALAPPDATA%\sf-cut-check\official-<key>.txt` (or the folder in the
   `SF_CUT_CHECK_CACHE_DIR` environment variable; the old name `SFCUTCHECK_CACHE_DIR` still works for now, but the new name is preferred). Up to 0.1.8 it was
   in `%LOCALAPPDATA%\sfcutcheck`, which can be deleted. It holds about 520,000 lines (FormID and tier, plus the ship technicians and their keywords; about 15 MB). It's safe to delete,
-  and it's rebuilt when the official files' sizes or dates change, or when an sf-cut-check update brings a new
-  Mutagen version (0.3.0 does) or saves more about the official files (0.3.1 does). Saving a scan deletes the saved
-  scans in that folder that this version can't use (0.3.1).
+  and it's rebuilt when the official files' sizes or dates change, when the Data folder is another one (moved or
+  copied), or when an sf-cut-check update brings a new Mutagen version (0.3.0 does) or changes what is saved or the
+  rules (0.3.1 and 0.3.2 do). Saving a scan deletes, in that folder, the saved scans that this version can't use, the
+  earlier ones of the same Data folder, and `official-*.txt.tmp` files over an hour old (0.3.2).
 
 ## 7. Outputs
 
@@ -187,7 +188,7 @@ folder if it doesn't exist.
   - **Orphaned:** only unreached records link to it.
   - **DevOnly:** only test or debug cells lead to it.
   - **Maybe:** reached only through a recipe, research project, engine-picked record or condition check.
-  - **CannotCheck:** its links couldn't be read. Never treat this as cut.
+  - **CannotCheck:** it or its links couldn't be read. Never treat this as cut.
 - **Reached records** are counted in the summary but not listed.
 - **Explaining results to the user:** [RESULTS.md](RESULTS.md) has each verdict in plain words with a real example,
   what it means for players, and the steps for using cut content in a mod. Quote from it, and check one record
@@ -198,7 +199,7 @@ folder if it doesn't exist.
   - 0: done.
   - 1: `why` couldn't find a record, or `scan --plugin` found content records (or the chosen types) nothing reaches.
   - 3: `scan --plugin` found no dead record, but some of the records the plugin adds could not be checked (CannotCheck, records of types the run leaves out included), so the result is not a clean "nothing cut".
-  - 2: couldn't run. The message on stderr says what to change: an unknown option, a `--types` name that is not a record type, an option given without its value, no Starfield.esm in the Data
+  - 2: couldn't run. The message on stderr says what stopped it: a record it can't read inside a cell, a worldspace or a quest, an unknown option, a `--types` name that is not a record type, an option given without its value, no Starfield.esm in the Data
     folder, an `--out` or `--log` folder it can't write to, a plugin or master not found, or a `--language` code
     that's unknown or has no string files (the message lists the languages found).
 - **The log:** only with `--log <file>` (written there, with times) or `--verbose` (stderr). It never changes stdout.
@@ -215,7 +216,14 @@ folder if it doesn't exist.
   `why`; for a cell, `why` also lists the outside links into the references inside it). Interior test cells stay
   DevOnly. A cell the engine or a quest picks by keyword, with no link in the data, shows as not used.
 - **A mod that revives unused official content:** check it with `scan --plugin MyMod.esm --no-cache`. With the saved
-  scan, a record in an unused official chain that the mod brings back can come out as a false Orphaned.
+  scan, a record in an unused official chain that the mod brings back can come out as a false Orphaned, and a ship
+  builder recipe (and what it makes) as a false Maybe.
+- **Unreadable records:** one is CannotCheck unless the game reaches it, a note on the screen and in the report counts
+  them, and what only they use can look unused. `--log` lists them. A quest or worldspace that can't be read hides the
+  records stored inside it. An unreadable interior cell, or a record stored inside a cell, worldspace or quest, still
+  stops the run (exit code 2); the message names the record, except for a cell of a worldspace.
+- **Later versions:** a later whole version of an unreadable record decides. A later partial form doesn't, and neither
+  does a later version of a cell whose location or linked references couldn't be read.
 - **Known gaps:** a `--log` name that is a hard link of a plugin isn't recognized; `--log` given twice leaves
   the first file empty.
 - **Long-path log names:** a `--log` path with the `\\?\` prefix is refused (its colon looks like a file stream).

@@ -216,6 +216,8 @@ public sealed class WalkTests : IDisposable
         ShipRecipe("SCT_ShipRecipeMoreConditions", shipBench, HasKw(kwParts), new ConditionFloat { Data = extra, ComparisonValue = 1 });  // Maybe
         ShipRecipe("SCT_ShipRecipeOr", shipBench, HasKw(kwParts, or: true), HasKw(kwLost));   // Maybe: OR isn't the simple shape
         ShipRecipe("SCT_ShipRecipeTwoKeywords", shipBench, HasKw(kwParts), HasKw(kwLost));    // Maybe: two keywords
+        ShipRecipe("SCT_ShipRecipeLoneOr", shipBench, HasKw(kwParts, or: true));              // Reached: with one condition OR changes nothing
+        ShipRecipe("SCT_ShipRecipeOrTwice", shipBench, HasKw(kwParts, or: true), HasKw(kwParts));   // Maybe: OR with two conditions
 
         using (var g = new GameData(dir)) PluginWriter.Write(mod, dir, g, new WriteOptions { GapCheck = false, FixEffects = false });
         var index = RefIndex.Build(dir, [PluginName], new HashSet<string>(), _ => { });
@@ -310,6 +312,9 @@ public sealed class WalkTests : IDisposable
     [InlineData("SCT_ShipRecipeMoreConditions", Verdict.Maybe)]
     [InlineData("SCT_ShipRecipeOr", Verdict.Maybe)]
     [InlineData("SCT_ShipRecipeTwoKeywords", Verdict.Maybe)]
+    [InlineData("SCT_ShipRecipeLoneOr", Verdict.Reached)]
+    [InlineData("SCT_ShipRecipeLoneOr_Module", Verdict.Reached)]
+    [InlineData("SCT_ShipRecipeOrTwice", Verdict.Maybe)]
     public void ShipTechnicianRecipes(string edid, Verdict expected) => Assert.Equal(expected, V(edid));
 
     [Fact]
@@ -320,10 +325,10 @@ public sealed class WalkTests : IDisposable
         Assert.Equal(Id("SCT_Technician"), walk.Pred[recipe]);
         Assert.True(walk.Offers(Id("SCT_Technician"), recipe));
         Assert.Equal(Rules.ShipTechnician, walk.ReasonOf(Id("SCT_ShipRecipe_Module")));
-        Assert.Equal(1, walk.TechnicianRoots);
+        Assert.Equal(2, walk.TechnicianRoots);   // SCT_ShipRecipe and SCT_ShipRecipeLoneOr
         Assert.Equal(1, walk.Index.TechnicianGates.Count(g => g.Recipe == recipe));
-        // Gated recipes found: the ship builder ones with one VendorSM_ keyword (Parts, Lost, Checked).
-        Assert.Equal(3, walk.Index.TechnicianGates.Count);
+        // Gated recipes found: the ship builder ones with one VendorSM_ keyword (Parts twice, Lost, Checked).
+        Assert.Equal(4, walk.Index.TechnicianGates.Count);
     }
 
     [Fact]

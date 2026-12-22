@@ -1,10 +1,36 @@
 # Changelog
 
+## 0.3.2 (unreleased)
+
+### What's new
+
+One record that the plugin reader can't read no longer ends the whole scan. The scan goes on, that record is CannotCheck unless the game reaches it, and the screen and the report say how many records couldn't be read. An unreadable record stored inside a cell, a worldspace or a quest still stops the run. Saving a scan now also removes the earlier saved scans of the same Data folder, so game updates no longer leave a file of about 15 MB each. It reads plugins through BuildKit 0.10.0 (was 0.9.1), with the same Mutagen, 0.55.0. The first `scan --plugin` after the update scans the official files again, and saving that scan removes 0.3.1's saved scan. The official files' verdicts don't change.
+
+### Example
+
+A made-up mod with two records that can't be read. 0.3.1 stops on the first with exit code 2 and checks nothing. 0.3.2 finishes, and prints:
+
+    note: 2 records couldn't be read, in whole or in part; one the game doesn't reach is CannotCheck. A record that only they use can look unused, so check such a record in the Creation Kit or xEdit before you call it cut. --log <file> lists each record that couldn't be read.
+
+### Fixes
+
+Each of these is in 0.3.1. Versions older than 0.3.1 weren't tested.
+
+- **Unreadable records.** One record that can't be read no longer ends the scan. When a record stored inside another one stops the run, the message names it, except for a cell of a worldspace.
+- **Form lists with the saved scan.** A mod's form list that only an unreached official form list owns is Orphaned, as with `--no-cache`, not Unreferenced.
+- **A later version of an unreadable record.** When a later plugin replaces the record with a whole version that can be read, that version decides.
+- **A lone OR condition.** A ship builder recipe whose only condition has the OR flag counts as gated by its ship technician.
+- **Old saved scans.** Saving a scan removes the earlier saved scans of the same Data folder and what interrupted saves left (`.tmp` files over an hour old). A saved scan now belongs to one Data folder, so a moved or copied game folder is scanned once more.
+- **"Couldn't save" after a good save.** The log no longer says this when only the search for old saved scans failed.
+- **Log counts.** Ship technician recipes are no longer also counted under `recipe` in the log, and each count is logged once, the same as on the screen.
+- **Invisible characters.** The console also escapes the variation selectors U+E0100 to U+E01EF.
+- **The 0.3.1 claim about the saved scan.** 0.3.1 said the saved scan gives a mod's ship builder recipes the same verdicts as `--no-cache`. That isn't so for a mod that brings back unused official content: a recipe and what it makes can stay Maybe, and a record can be a false Orphaned. This isn't fixed; `--no-cache` gives the right answer, and Known limits says so.
+
 ## 0.3.1 (2026-12-22)
 
 ### What's new
 
-`scan --plugin` with the saved scan now applies the `ship-technician` rule to a mod's own ship builder recipes, so it gives them the same verdicts as `--no-cache` does, without reading the official files each time. A good plugin with a very large list in its header (over 65,535 bytes, which the file stores behind an XXXX size marker) is now read; 0.3.0 could call such a plugin damaged, depending on the list's contents (it now reads plugins through BuildKit 0.9.1). The first `scan --plugin` after the update scans the official files again, because the saved scan now keeps more about them. In a plain `scan`, the "recipe" starting-point count in the console and report.json is lower by the number of ship technician recipes, which are now counted once; no verdict changes because of that.
+`scan --plugin` with the saved scan now applies the `ship-technician` rule to a mod's own ship builder recipes, so it gives them the same verdicts as `--no-cache` does, without reading the official files each time (not for a mod that brings back unused official content; see 0.3.2). A good plugin with a very large list in its header (over 65,535 bytes, which the file stores behind an XXXX size marker) is now read; 0.3.0 could call such a plugin damaged, depending on the list's contents (it now reads plugins through BuildKit 0.9.1). The first `scan --plugin` after the update scans the official files again, because the saved scan now keeps more about them. In a plain `scan`, the "recipe" starting-point count in the console and report.json is lower by the number of ship technician recipes, which are now counted once; no verdict changes because of that.
 
 ### Example
 

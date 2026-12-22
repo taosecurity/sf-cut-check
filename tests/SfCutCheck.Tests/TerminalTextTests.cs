@@ -60,6 +60,14 @@ public class TerminalTextTests
         Assert.Equal("a\\U000E0001\\U000E0041\\U000E007F\\U000E0000b" + C(0x1F600) + "\\U0001D173c", Written(text));
     }
 
+    /// <summary>0.3.2: the variation selectors U+E0100 to U+E01EF are invisible too, but aren't format characters.</summary>
+    [Fact]
+    public void ConsoleWriterEscapesVariationSelectors()
+    {
+        static string C(int rune) => char.ConvertFromUtf32(rune);
+        Assert.Equal("a\\U000E0100b\\U000E01EFc" + C(0x20000), Written("a" + C(0xE0100) + "b" + C(0xE01EF) + "c" + C(0x20000)));
+    }
+
     [Theory]
     [MemberData(nameof(Cases))]
     public void OneLineHelperIsSafe(string id)
