@@ -39,6 +39,9 @@ public sealed class CacheMissingRecordTests : IDisposable
         unused.Data = new QuestData();
         Names(started, 0xFFC, 0xFFB);
         Names(unused, 0xFFA);
+        var check = new GetIsIDConditionData();
+        check.FirstParameter.Link.SetTo(Official(0xFF9));   // only checked, by a quest that starts
+        started.DialogConditions.Add(new ConditionFloat { Data = check });
         off.WriteToBinary(Path.Combine(dir, OfficialName), new BinaryWriteParameters());
         FormKey Official(uint id) => new(off.ModKey, id);
         void Names(Quest q, params uint[] ids)
@@ -97,6 +100,12 @@ public sealed class CacheMissingRecordTests : IDisposable
         }
         Injects("SCT_Injected", 0xFFD, "SCT_WeaponInInjected");
         Injects("SCT_InjectedNamed", 0xFFB, "SCT_WeaponInInjectedNamed");
+        var kw = mod.Keywords.AddNew("SCT_KeywordOfInjectedChecked");
+        keys["SCT_KeywordOfInjectedChecked"] = kw.FormKey;
+        var weapon = new Weapon(Official(0xFF9), StarfieldRelease.Starfield) { EditorID = "SCT_InjectedChecked" };
+        keys["SCT_InjectedChecked"] = weapon.FormKey;
+        weapon.Keywords = new ExtendedList<IFormLinkGetter<IKeywordGetter>> { kw.ToLink<IKeywordGetter>() };
+        mod.Weapons.Add(weapon);
         PluginWriter.Write(mod, dir, g, new WriteOptions { GapCheck = false, FixEffects = false });
     }
 
@@ -138,6 +147,25 @@ public sealed class CacheMissingRecordTests : IDisposable
             Assert.True(w.Index.TryGetId(keys[edid], out var id));
             Assert.Equal(expected, w.VerdictOf(id));
         }
+    }
+
+    // A known limit (README, "Some rare cases aren't handled"): the official files don't say what type a FormKey without a
+    // record has, so the saved scan can't know that a condition check alone doesn't reach the weapon a mod adds there.
+    [Theory]
+    [InlineData("SCT_InjectedChecked")]
+    [InlineData("SCT_KeywordOfInjectedChecked")]
+    public void AWeaponAddedUnderAFormKeyThatIsOnlyCheckedIsMaybeInAFullReadAndReachedFromTheSavedScan(string edid)
+    {
+        var full = new Walk(Read([.. Officials, ModName]));
+        SaveScan();
+        var small = Read(ModName);
+        OfficialCache.TryLoad(cacheDir, dir, Officials)!.SeedRoots(small);
+        var saved = new Walk(small);
+
+        Assert.True(full.Index.TryGetId(keys[edid], out var id));
+        Assert.Equal(Verdict.Maybe, full.VerdictOf(id));
+        Assert.True(saved.Index.TryGetId(keys[edid], out id));
+        Assert.Equal(Verdict.Reached, saved.VerdictOf(id));
     }
 
     [Fact]
