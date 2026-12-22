@@ -217,8 +217,7 @@ folder if it doesn't exist.
   scan, a record in an unused official chain that the mod brings back can come out as a false Orphaned.
 - **Known gaps:** a `--log` name that is a hard link of a plugin isn't recognized; `--log` given twice leaves
   the first file empty.
-- **Console and log text:** invisible characters outside the Basic Multilingual Plane (tag characters) in a name pass
-  the console's escaping; a `--log` path with the `\\?\` prefix is refused (its colon looks like a file stream).
+- **Long-path log names:** a `--log` path with the `\\?\` prefix is refused (its colon looks like a file stream).
 - **Overrides:** links from every version of a record count.
 - **The reports** list FormIDs, EditorIDs and names from Bethesda's plugins. They're made from the user's own copy
   of the game; suggest the user doesn't post the whole files publicly.

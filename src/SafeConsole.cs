@@ -21,6 +21,10 @@ public sealed class SafeConsoleWriter(TextWriter inner) : TextWriter
     // Cf (bidi marks and overrides such as U+202E, zero-width characters, U+FEFF), Zl and Zp (U+2028, U+2029).
     static bool Invisible(char c) => c >= 0xA0 && CharUnicodeInfo.GetUnicodeCategory(c) is UnicodeCategory.Format or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator;
 
+    // The same beyond the Basic Multilingual Plane (0.3.1), where a character is a surrogate pair: Cf, and the whole tag
+    // block U+E0000 to U+E007F, unassigned code points included.
+    static bool Invisible(Rune r) => r.Value is >= 0xE0000 and <= 0xE007F || Rune.GetUnicodeCategory(r) == UnicodeCategory.Format;
+
     static bool Unsafe(char c) => Control(c) || Invisible(c);
 
     static string Escaped(char c) => Control(c) ? $"\\x{(int)c:X2}" : $"\\u{(int)c:X4}";
@@ -34,9 +38,20 @@ public sealed class SafeConsoleWriter(TextWriter inner) : TextWriter
     public override void Write(string? value)
     {
         if (value == null) return;
-        if (!value.Any(Unsafe)) { inner.Write(value); return; }
+        if (!value.Any(c => Unsafe(c) || char.IsSurrogate(c))) { inner.Write(value); return; }
         var sb = new StringBuilder(value.Length + 8);
-        foreach (var c in value) if (Unsafe(c)) sb.Append(Escaped(c)); else sb.Append(c);
+        for (var i = 0; i < value.Length; i++)
+        {
+            var c = value[i];
+            if (i + 1 < value.Length && Rune.TryCreate(c, value[i + 1], out var rune))
+            {
+                if (Invisible(rune)) sb.Append($"\\U{rune.Value:X8}");
+                else sb.Append(c).Append(value[i + 1]);
+                i++;
+            }
+            else if (Unsafe(c)) sb.Append(Escaped(c));
+            else sb.Append(c);
+        }
         inner.Write(sb.ToString());
     }
 

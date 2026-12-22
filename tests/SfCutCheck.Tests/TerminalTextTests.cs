@@ -50,6 +50,16 @@ public class TerminalTextTests
         foreach (var c in visible) { pos = safe.IndexOf(c, pos); Assert.True(pos >= 0, $"{id}: '{c}' lost"); pos++; }
     }
 
+    /// <summary>0.3.1: invisible characters outside the Basic Multilingual Plane (tag characters) are escaped whole, not
+    /// left as a surrogate pair; visible ones (an emoji) stay.</summary>
+    [Fact]
+    public void ConsoleWriterEscapesTagCharacters()
+    {
+        static string C(int rune) => char.ConvertFromUtf32(rune);
+        var text = "a" + C(0xE0001) + C(0xE0041) + C(0xE007F) + C(0xE0000) + "b" + C(0x1F600) + C(0x1D173) + "c";
+        Assert.Equal("a\\U000E0001\\U000E0041\\U000E007F\\U000E0000b" + C(0x1F600) + "\\U0001D173c", Written(text));
+    }
+
     [Theory]
     [MemberData(nameof(Cases))]
     public void OneLineHelperIsSafe(string id)
