@@ -10,7 +10,7 @@ public enum Verdict : byte
     DevOnly,        // reached only from developer worlds or cells
     Orphaned,       // something links to it, but nothing the game reaches
     Unreferenced,   // nothing links to it at all
-    CannotCheck,    // Mutagen couldn't read its links
+    CannotCheck,    // Mutagen couldn't read it or its links
 }
 
 public sealed class Walk
@@ -256,7 +256,7 @@ public sealed class Walk
         // page's hover text). User's screenshot 2026-11-11: the long form squeezed the table.
         if (p.Count > 0) return $"via {ReasonOf(id)!.Name}: {ix.Describe(p[0])}";
         if (VerdictOf(id) == Verdict.CannotCheck)
-            return ix.FailedIds.Contains(id) ? "Mutagen couldn't read its links" : "Mutagen couldn't read the cell's location or linked references";
+            return ix.FailedIds.Contains(id) ? "Mutagen couldn't read this record or its links" : "Mutagen couldn't read the cell's location or linked references";
         return VerdictOf(id) == Verdict.Orphaned ? "only records the game never reaches link to it" : "nothing links to it";
     }
 

@@ -199,7 +199,7 @@ folder if it doesn't exist.
   - 0: done.
   - 1: `why` couldn't find a record, or `scan --plugin` found content records (or the chosen types) nothing reaches.
   - 3: `scan --plugin` found no dead record, but some of the records the plugin adds could not be checked (CannotCheck, records of types the run leaves out included), so the result is not a clean "nothing cut".
-  - 2: couldn't run. The message on stderr says what stopped it: a record it can't read inside a cell, a worldspace or a quest, an unknown option, a `--types` name that is not a record type, an option given without its value, no Starfield.esm in the Data
+  - 2: couldn't run. The message on stderr says what stopped it: an interior cell, a worldspace or a quest it can't read, or a record it can't read inside one of them, an unknown option, a `--types` name that is not a record type, an option given without its value, no Starfield.esm in the Data
     folder, an `--out` or `--log` folder it can't write to, a plugin or master not found, or a `--language` code
     that's unknown or has no string files (the message lists the languages found).
 - **The log:** only with `--log <file>` (written there, with times) or `--verbose` (stderr). It never changes stdout.
@@ -219,9 +219,9 @@ folder if it doesn't exist.
   scan, a record in an unused official chain that the mod brings back can come out as a false Orphaned, and a ship
   builder recipe (and what it makes) as a false Maybe.
 - **Unreadable records:** one is CannotCheck unless the game reaches it, a note on the screen and in the report counts
-  them, and what only they use can look unused. `--log` lists them. A quest or worldspace that can't be read hides the
-  records stored inside it. An unreadable interior cell, or a record stored inside a cell, worldspace or quest, still
-  stops the run (exit code 2); the message names the record, except for a cell of a worldspace.
+  them, and what only they use can look unused. `--log` lists them. An unreadable interior cell, worldspace or
+  quest, or an unreadable record stored inside one of them, still stops the run (exit code 2); the message names the
+  record, except for a cell of a worldspace.
 - **Later versions:** a later whole version of an unreadable record decides. A later partial form doesn't, and neither
   does a later version of a cell whose location or linked references couldn't be read.
 - **Known gaps:** a `--log` name that is a hard link of a plugin isn't recognized; `--log` given twice leaves

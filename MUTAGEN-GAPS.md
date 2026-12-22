@@ -16,8 +16,8 @@ If a record's links ever fail again (a game update, or a mod), sf-cut-check keep
 the report shows the record as CannotCheck; it never calls it cut.
 
 A mod can hold a record Mutagen can't read at all. Since 0.3.2 the scan goes on past such a record too. The
-exceptions are in the README's Known limits: a quest or worldspace read this way doesn't list what it holds, and an
-interior cell, or a record stored inside a cell, worldspace or quest, still stops the run.
+exceptions are in the README's Known limits: an interior cell, a worldspace, a quest, or a record stored inside one of
+them still stops the run.
 
 ## 2. Links to records no plugin defines (207, plus 11,123 expected)
 

@@ -310,8 +310,8 @@ the record and link counts, any records the plugin reader failed on, the startin
 written, and the full error if the run stops. Attach it to a bug report.
 
 Exit codes: **0** done; **1** `why` couldn't find a record, or `scan --plugin` found content records nothing reaches (the types chosen with `--types` or `--all-types`, when given); **3** `scan --plugin` found none, but some records could not be checked (CannotCheck); **2**
-couldn't run (a record it can't read that is stored inside a cell, a worldspace or a quest, an unknown option, a `--types` name that is not a record type, an option given without its value, no `Starfield.esm` in the Data folder, a folder it can't write to, a plugin or master
-it can't find). Every error message says what to change.
+couldn't run (an interior cell, a worldspace or a quest it can't read, or a record it can't read inside one of them, an unknown option, a `--types` name that is not a record type, an option given without its value, no `Starfield.esm` in the Data folder, a folder it can't write to, a plugin or master
+it can't find). Every error message says what to change or what stopped the run.
 
 ## Known limits
 
@@ -328,9 +328,8 @@ it can't find). Every error message says what to change.
   that the mod brings back can come out as a false Orphaned, and a ship builder recipe (and what it makes) as a false
   Maybe. `scan --plugin MyMod.esm --no-cache` gives the right answer.
 - **A record that can't be read** is CannotCheck unless the game reaches it, and what only it uses can look unused.
-  When a quest or worldspace itself can't be read, the records stored inside it aren't listed at all.
-- **Some unreadable records still stop the run** (exit code 2): an interior cell, or a record stored inside a cell, a
-  worldspace or a quest. The message names the record, except for a cell of a worldspace.
+- **Some unreadable records still stop the run** (exit code 2): an interior cell, a worldspace, a quest, or a record
+  stored inside one of them. The message names the record, except for a cell of a worldspace.
 - **A few engine-picked cells stay "not used".** About 20 cells that the engine chooses by itself have no link in
   the data, so they show as not used until a starting point is proven.
 - **Some rare cases aren't handled:** a record a mod adds with an official plugin's FormKey (injected by hand in

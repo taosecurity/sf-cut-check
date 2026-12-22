@@ -4,7 +4,7 @@
 
 ### What's new
 
-One record that the plugin reader can't read no longer ends the whole scan. The scan goes on, that record is CannotCheck unless the game reaches it, and the screen and the report say how many records couldn't be read. An unreadable record stored inside a cell, a worldspace or a quest still stops the run. Saving a scan now also removes the earlier saved scans of the same Data folder, so game updates no longer leave a file of about 15 MB each. It reads plugins through BuildKit 0.10.0 (was 0.9.1), with the same Mutagen, 0.55.0. The first `scan --plugin` after the update scans the official files again, and saving that scan removes 0.3.1's saved scan. The official files' verdicts don't change.
+One record that the plugin reader can't read no longer ends the whole scan. The scan goes on, that record is CannotCheck unless the game reaches it, and the screen and the report say how many records couldn't be read. An unreadable interior cell, worldspace or quest, or an unreadable record stored inside one of them, still stops the run. Saving a scan now also removes the earlier saved scans of the same Data folder, so game updates no longer leave a file of about 15 MB each. It reads plugins through BuildKit 0.10.0 (was 0.9.1), with the same Mutagen, 0.55.0. The first `scan --plugin` after the update scans the official files again, and saving that scan removes 0.3.1's saved scan. The official files' verdicts don't change.
 
 ### Example
 
@@ -16,7 +16,7 @@ A made-up mod with two records that can't be read. 0.3.1 stops on the first with
 
 Each of these is in 0.3.1. Versions older than 0.3.1 weren't tested.
 
-- **Unreadable records.** One record that can't be read no longer ends the scan. When a record stored inside another one stops the run, the message names it, except for a cell of a worldspace.
+- **Unreadable records.** One record that can't be read no longer ends the scan. When one still stops the run, the message names it, except for a cell of a worldspace. The reports and the RESULT line say the reader couldn't read a CannotCheck record "or its links", not only its links.
 - **Form lists with the saved scan.** A mod's form list that only an unreached official form list owns is Orphaned, as with `--no-cache`, not Unreferenced.
 - **A later version of an unreadable record.** When a later plugin replaces the record with a whole version that can be read, that version decides.
 - **A lone OR condition.** A ship builder recipe whose only condition has the OR flag counts as gated by its ship technician.

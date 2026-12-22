@@ -268,8 +268,8 @@ public sealed class RefIndex
 
     /// <summary>Every record of a plugin, in the order mod.EnumerateMajorRecords() gives them (0.3.2). A record Mutagen
     /// fails on is passed to onUnreadable (its FormKey, type and error) and the next one is read; Mutagen's own loop ends
-    /// there, which used to end the whole scan. Records stored inside another (in a cell, a worldspace or a quest) can't
-    /// be read around: a failure there still throws.</summary>
+    /// there, which used to end the whole scan. A cell, a worldspace, a quest and what is stored inside them can't be
+    /// read around: a failure there still throws, because the records inside would be missing without a word.</summary>
     public static IEnumerable<IMajorRecordGetter> RecordsOf(IStarfieldModGetter mod, Action<FormKey, string, Exception> onUnreadable)
     {
         foreach (var property in Groups)
@@ -280,11 +280,12 @@ public sealed class RefIndex
                 foreach (var r in ((IMajorRecordGetterEnumerable)value!).EnumerateMajorRecords()) yield return r;
                 continue;
             }
+            var holds = group is IGroupGetter<IQuestGetter> or IGroupGetter<IWorldspaceGetter>;
             foreach (var key in group.FormKeys)
             {
                 IMajorRecordGetter record;
                 try { record = group[key]; }
-                catch (Exception e) { onUnreadable(key, group.ContainedRecordRegistration.Name, e); continue; }
+                catch (Exception e) when (!holds) { onUnreadable(key, group.ContainedRecordRegistration.Name, e); continue; }
                 yield return record;
                 if (record is IMajorRecordGetterEnumerable holder)
                     foreach (var r in holder.EnumerateMajorRecords()) yield return r;

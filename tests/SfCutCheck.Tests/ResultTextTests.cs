@@ -151,7 +151,7 @@ public class ResultTextTests
     public void CannotCheck_OneLeftOut_IsSingular()
     {
         var r = ResultText.ForPlugin("MyMod.esm", Counts((Verdict.Reached, 4), (Verdict.CannotCheck, 1)), [], typesGiven: false);
-        Assert.Contains("1 record could not be checked, because the plugin reader couldn't read its links; the reports don't list it, because the run leaves out its type (add --all-types to list it), and it must not be treated as cut.", r.Text);
+        Assert.Contains("1 record could not be checked, because the plugin reader couldn't read it or its links; the reports don't list it, because the run leaves out its type (add --all-types to list it), and it must not be treated as cut.", r.Text);
     }
 
     [Fact]

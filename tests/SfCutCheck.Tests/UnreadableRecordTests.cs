@@ -326,25 +326,19 @@ public sealed class UnreadableRecordTests : IDisposable
     [InlineData("SCT_Placed")]
     [InlineData("SCT_Topic")]
     [InlineData("SCT_Cell")]
-    public void AnUnreadableRecordInsideAnotherIsNamed(string edid)
+    [InlineData("SCT_Quest")]
+    [InlineData("SCT_World")]
+    public void AnUnreadableRecordThatStopsTheRunIsNamed(string edid)
     {
-        // Mutagen reads what a cell, a worldspace or a quest holds in one go, so this still stops the run; the message names the record.
+        // Mutagen reads what a cell, a worldspace or a quest holds in one go, so a bad record inside one stops the run.
+        // So does a bad quest or worldspace itself: past it, the records it holds would be missing without a word
+        // (code review round 1 of 0.3.2: a mod could get "the game reaches all of them" with nothing in it checked).
         Break(edid, UnknownComponent);
         var (exit, text) = Run("scan", "--data", data, "--plugin", Path.Combine(data, Name), "--out", Path.Combine(root, "out"));
         Assert.True(exit == 2, text);
         Assert.Contains(keys[edid].ToString(), text);
-    }
-
-    [Theory]
-    [InlineData("SCT_Quest", "Quest", "SCT_Topic")]
-    [InlineData("SCT_World", "Worldspace", "SCT_OutsideCell")]
-    public void WhatAnUnreadableQuestOrWorldspaceHoldsIsNotListed(string edid, string type, string inside)
-    {
-        // The limit README names: the scan goes on, but the records stored inside are not read at all.
-        Break(edid, UnknownComponent);
-        var ix = Read();
-        Assert.Equal((keys[edid], type), (Assert.Single(ix.Failed).Key, ix.Failed[0].Type));
-        Assert.False(ix.TryGetId(keys[inside], out var id) && ix.Defined.Contains(id));
+        Assert.Contains("An interior cell, a worldspace, a quest, or a record stored inside one of them can't be skipped, so nothing was checked.", text);
+        Assert.DoesNotContain("RESULT:", text);
     }
 
     [Fact]

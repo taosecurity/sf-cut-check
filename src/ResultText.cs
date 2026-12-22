@@ -48,7 +48,7 @@ public static class ResultText
     /// <summary>The error when a record that can't be read stops the run (0.3.2): names the record.</summary>
     public static string StoppedAtRecordText(string record, string plugin, string error) =>
         $"sf-cut-check stopped: record {record} in {plugin} couldn't be read: {error}\n" +
-        "A record stored inside another one (in a cell, a worldspace or a quest) can't be skipped, so nothing was checked.";
+        "An interior cell, a worldspace, a quest, or a record stored inside one of them can't be skipped, so nothing was checked.";
 
     /// <summary>The header line of one find text: the match count, then the count per verdict (none when 0 match).</summary>
     public static string FindHeader(string text, bool word, int hits, IEnumerable<(Verdict V, int N)> byVerdict)
@@ -86,7 +86,7 @@ public static class ResultText
                 ? $"the reports don't list {(one ? "it" : "them")}, because the run leaves out {(one ? "its type" : "their types")} ({hint})"
                 : $"the reports list {listed:N0} of them as CannotCheck (the run leaves out the other {unlisted:N0} by type; {hint})";
         var cannotText = cannotCheck == 0 ? ""
-            : $" {P(cannotCheck, "record")} could not be checked, because the plugin reader couldn't read {(one ? "its links" : "their links")}; " +
+            : $" {P(cannotCheck, "record")} could not be checked, because the plugin reader couldn't read {(one ? "it or its links" : "them or their links")}; " +
               $"{listing}, and {(one ? "it" : "they")} must not be treated as cut.";
         var leftOutText = leftOutDead == 0 ? ""
             : typesGiven

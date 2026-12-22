@@ -122,7 +122,7 @@ public sealed class CacheFailedTests : IDisposable
             Assert.Equal(V(freshWalk, k), V(cachedWalk, k));
         // Both are listed one by one, as a full read lists them (0.3.1).
         Assert.Equal(new[] { broken, brokenCell }.OrderBy(k => k.ToString()), small.Failed.Select(f => f.Key).OrderBy(k => k.ToString()));
-        Assert.Contains("couldn't read its links", cachedWalk.ReasonText(small.TryGetId(broken, out var b) ? b : -1));
+        Assert.Contains("couldn't read this record or its links", cachedWalk.ReasonText(small.TryGetId(broken, out var b) ? b : -1));
         Assert.Contains("cell's location or linked references", cachedWalk.ReasonText(small.TryGetId(brokenCell, out var c) ? c : -1));
     }
 
