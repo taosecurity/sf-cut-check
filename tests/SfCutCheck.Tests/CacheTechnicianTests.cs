@@ -140,6 +140,17 @@ public sealed class CacheTechnicianTests : IDisposable
         Assert.Equal($"Npc {official} SCT_Technician", saved.Index.Describe(saved.Pred[recipe]));
     }
 
+    [Fact]
+    public void RootCountsCountARecipeOnce()
+    {
+        // Seven recipes: the four a technician offers count under ship-technician, not under recipe as well.
+        foreach (var w in new[] { new Walk(Read(dir, OfficialName, ModName)), FromSavedScan() })
+        {
+            Assert.Equal(4, w.RootCount(Rules.ShipTechnician));
+            Assert.Equal(3, w.RootCount(Rules.Recipe));
+        }
+    }
+
     public void Dispose()
     {
         try { Directory.Delete(dir, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }

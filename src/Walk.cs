@@ -94,6 +94,12 @@ public sealed class Walk
     /// <summary>How many recipes rule ship-technician made strong roots.</summary>
     public int TechnicianRoots { get; private set; }
 
+    /// <summary>How many roots a rule has, for the scan's list and the reports. A recipe that rule ship-technician made
+    /// a strong root counts there, not under "recipe" as well (0.3.1).</summary>
+    public int RootCount(RootRule rule) =>
+        rule == Rules.ShipTechnician ? TechnicianRoots
+        : Index.Roots.Count(r => r.Rule == rule) - (rule == Rules.Recipe ? TechnicianRoots : 0);
+
     /// <summary>The NPCs whose own record carries the keyword (not one that only tests it).</summary>
     public IEnumerable<int> TechniciansWith(int keyword)
     {

@@ -332,7 +332,7 @@ int Scan(Walk w)
         Console.WriteLine($"plugins: {string.Join(", ", ix.PluginsRead)}");
         Console.WriteLine($"records: {ix.Defined.Count:N0}; links: {w.LinkCount:N0}; roots: {ix.Roots.Count:N0}");
         foreach (var g in ix.Roots.GroupBy(r => r.Rule).OrderBy(g => g.Key.Tier))
-            Console.WriteLine($"    root rule {g.Key.Name,-18} ({g.Key.Tier,-6}) {g.Count(),8:N0}  {g.Key.Means}");
+            Console.WriteLine($"    root rule {g.Key.Name,-18} ({g.Key.Tier,-6}) {w.RootCount(g.Key),8:N0}  {g.Key.Means}");
         // Rule ship-technician's roots are found during the walk, so they aren't in ix.Roots (0.2.0).
         if (w.TechnicianRoots > 0)
             Console.WriteLine($"    root rule {Rules.ShipTechnician.Name,-18} ({Rules.ShipTechnician.Tier,-6}) {w.TechnicianRoots,8:N0}  {Rules.ShipTechnician.Means}");
@@ -436,7 +436,7 @@ int Scan(Walk w)
         ix.PluginsRead.ToArray(), ix.Skipped.ToArray(), ix.Defined.Count, w.LinkCount,
         verdictCounts.ToDictionary(kv => kv.Key.ToString(), kv => kv.Value), filter,
         Rules.All.Concat(ix.Roots.Select(x => x.Rule).Distinct().Except(Rules.All))
-            .Select(r => (r.Name, r.Tier.ToString(), r == Rules.ShipTechnician ? w.TechnicianRoots : ix.Roots.Count(x => x.Rule == r), r.Means)).ToArray(),
+            .Select(r => (r.Name, r.Tier.ToString(), w.RootCount(r), r.Means)).ToArray(),
         pluginName ?? "Starfield's official files", checkedLines.ToArray(), result, Languages.CodeOf(language));
     var files = Report.WriteAll(outDir, run, reportRows);
     Console.WriteLine();
