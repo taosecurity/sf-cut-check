@@ -75,8 +75,8 @@ public sealed class OfficialCache
 
     public bool IsOfficial(FormKey k) => Plugins.Contains(k.ModKey.FileName);
 
-    // 0.1.9 rename: SF_CUT_CHECK_CACHE_DIR, with the old SFCUTCHECK_CACHE_DIR still read through 0.2.0 (CHANGELOG
-    // says 0.2.0 is the last release that reads it).
+    // 0.1.9 rename: SF_CUT_CHECK_CACHE_DIR. The old SFCUTCHECK_CACHE_DIR is still read, second, though the 0.2.0
+    // CHANGELOG entry expected 0.2.0 to be the last release that did; the docs prefer the new name.
     public static string DefaultDir =>
         Environment.GetEnvironmentVariable("SF_CUT_CHECK_CACHE_DIR") is { Length: > 0 } d ? d
         : Environment.GetEnvironmentVariable("SFCUTCHECK_CACHE_DIR") is { Length: > 0 } old ? old
