@@ -79,7 +79,7 @@ shipped is gone in 0.2.0, so scripts must run `sf-cut-check.exe`.
 
 **Stand-alone exe (Windows 10 or 11, x64):**
 
-1. Download `sf-cut-check-0.3.2-win-x64.zip` and its `.sha256` file from the
+1. Download `sf-cut-check-0.3.3-win-x64.zip` and its `.sha256` file from the
    [releases page](https://github.com/taosecurity/sf-cut-check/releases).
 2. Right-click the zip, choose **Extract All...**, and pick a folder, for example `C:\Tools\sf-cut-check`.
 3. Open a command prompt in that folder: open the folder in File Explorer, click the address bar at the top, type
@@ -93,7 +93,7 @@ Nothing else is needed: the exe has .NET 10 inside it, so you don't install .NET
 To check that the zip is the one that was published, run this in the folder you downloaded it to, and compare the
 hash it prints with the one in the `.sha256` file:
 
-    certutil -hashfile sf-cut-check-0.3.2-win-x64.zip SHA256
+    certutil -hashfile sf-cut-check-0.3.3-win-x64.zip SHA256
 
 **The exe isn't code-signed.** The first time you run it, Windows SmartScreen may show "Windows protected your PC".
 Click **More info**, then **Run anyway**. Some antivirus tools are also wary of unsigned single-file .NET programs,
@@ -212,7 +212,7 @@ and saves the result. Later runs, for any mod, read only your mod and its master
 The console says which happened. The saved scan is used only while your official files are unchanged: after a
 Starfield update, or when you add or remove a Creation, the next run scans again by itself. It also scans again
 after an sf-cut-check update that brings a new version of its plugin reader (Mutagen), as 0.3.0 does, or that
-changes what is saved or the rules, as 0.3.1 and 0.3.2 do. Each Data folder has its own saved scan, so a moved or
+changes what is saved or the rules, as 0.3.1, 0.3.2 and 0.3.3 do. Each Data folder has its own saved scan, so a moved or
 copied game folder is scanned once more. `--no-cache` reads the official files for that run only and doesn't save
 them; a plain `sf-cut-check scan` rebuilds the saved scan.
 
@@ -331,8 +331,8 @@ it can't find). Every error message says what to change or what stopped the run.
 - **Some unreadable records still stop the run** (exit code 2): an interior cell, a worldspace, a quest, or a record
   stored inside one of them. The message names the plugin and the record (for a cell of a worldspace, only the
   plugin).
-- **A few engine-picked cells stay "not used".** About 20 cells that the engine chooses by itself have no link in
-  the data, so they show as not used until a starting point is proven.
+- **A few engine-picked cells stay "not used".** About 20 cells that the engine probably chooses by itself have no
+  link in the data, so they show as not used. Nothing proves that the engine loads them, so none is a starting point.
 - **Some rare cases aren't handled:** a record a mod adds with an official plugin's FormKey (injected by hand in
   xEdit) isn't in the report of `--plugin`, which lists only records with the plugin's own FormKeys; a condition the reader can't read counts its links as uses (`--log` records
   it). A record that couldn't be read stays CannotCheck when the later version is a partial form (one that holds only

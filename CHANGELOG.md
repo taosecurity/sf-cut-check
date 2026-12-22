@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.3.3 (2026-12-22)
+
+### What's new
+
+Four wrong verdicts are fixed. Each was found on made-up plugins, in unusual cases: records that can't be read, an OR flag on the last of several recipe conditions, and records of official plugins that don't exist. It uses the same plugin reader as 0.3.2 (BuildKit 0.10.0, Mutagen 0.55.0). The first `scan --plugin` after the update scans the official files again, and saving that scan removes 0.3.2's saved scan. The saved scan is about 16 MB (was 15) and takes about half a second longer to load. The official files' verdicts don't change.
+
+### Example
+
+A made-up plugin adds a topic to a quest that has a link that can't be read, and holds no record of the quest itself. 0.3.2 then calls the quest unused. 0.3.3 keeps it CannotCheck.
+
+### Fixes
+
+Each of these is in 0.3.2. Versions older than 0.3.2 weren't tested.
+
+- **A later plugin with only topics or scenes.** A plugin that adds topics or scenes to a quest, and holds no quest record, no longer clears the CannotCheck mark of a quest that can't be checked.
+- **One bad link inside a quest or cell.** A quest, topic, cell or worldspace keeps its own links when a record stored inside it has a link that can't be read, so what a running quest or a reached cell uses is no longer called unused because of it. The inner record is still counted as unreadable.
+- **The OR flag on a recipe's last condition.** A ship builder recipe with that flag on its last condition counts as gated by its ship technician. 0.3.2 did this only when the recipe had one condition.
+- **Official records that don't exist, with the saved scan.** A mod's record that belongs to an official record that doesn't exist (such as a form list that joins a missing official list) is no longer called reached. A mod's own record under an official plugin's FormKey is no longer a starting point. Both now get the same verdict as with `--no-cache`.
+
 ## 0.3.2 (2026-12-22)
 
 ### What's new

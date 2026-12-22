@@ -1,7 +1,7 @@
 # sf-cut-check: instructions for AI assistants
 
 These steps are for an AI assistant (or anyone) helping a Starfield player or mod author use sf-cut-check. Every
-command here was run once on sf-cut-check 0.3.2 before release. The [README](README.md) has the full description.
+command here was run once on sf-cut-check 0.3.3 before release. The [README](README.md) has the full description.
 
 ## 1. What it is for
 
@@ -30,16 +30,16 @@ Don't use it:
 
 ## 3. Install
 
-Pick one. Files come from https://github.com/taosecurity/sf-cut-check/releases (version 0.3.2 shown here).
+Pick one. Files come from https://github.com/taosecurity/sf-cut-check/releases (version 0.3.3 shown here).
 
-1. **Stand-alone exe (Windows):** download `sf-cut-check-0.3.2-win-x64.zip` and its `.sha256` file, check the checksum,
+1. **Stand-alone exe (Windows):** download `sf-cut-check-0.3.3-win-x64.zip` and its `.sha256` file, check the checksum,
    and unzip it:
 
-       certutil -hashfile sf-cut-check-0.3.2-win-x64.zip SHA256
+       certutil -hashfile sf-cut-check-0.3.3-win-x64.zip SHA256
        mkdir C:\Tools\sf-cut-check
-       tar -xf sf-cut-check-0.3.2-win-x64.zip -C C:\Tools\sf-cut-check
+       tar -xf sf-cut-check-0.3.3-win-x64.zip -C C:\Tools\sf-cut-check
 
-   Compare the printed hash with the one in `sf-cut-check-0.3.2-win-x64.zip.sha256`. The program is then
+   Compare the printed hash with the one in `sf-cut-check-0.3.3-win-x64.zip.sha256`. The program is then
    `C:\Tools\sf-cut-check\sf-cut-check.exe`.
 
    The tool was called `sfcutcheck` up to 0.1.8. The `sfcutcheck.cmd` alias that 0.1.9 shipped is gone in 0.2.0:
@@ -63,7 +63,7 @@ Pick one. Files come from https://github.com/taosecurity/sf-cut-check/releases (
 
     sf-cut-check --version
 
-Its first line is `sf-cut-check 0.3.2 by Richard Bejtlich - GPL-3.0 - https://github.com/taosecurity/sf-cut-check`
+Its first line is `sf-cut-check 0.3.3 by Richard Bejtlich - GPL-3.0 - https://github.com/taosecurity/sf-cut-check`
 (two credit lines follow). Every other command prints that same first line on stderr. `--version` doesn't
 read the game, so then run any real command (step 5.1, or a `why` from step 5.4) to prove it can find and read the
 game files.
@@ -173,7 +173,7 @@ folder if it doesn't exist.
   in `%LOCALAPPDATA%\sfcutcheck`, which can be deleted. It holds about 520,000 lines (FormID and tier, plus the ship technicians and their keywords, and one packed line per plugin with the FormIDs that exist; about 16 MB). It's safe to delete,
   and it's rebuilt when the official files' sizes or dates change, when the Data folder is another one (moved or
   copied), or when an sf-cut-check update brings a new Mutagen version (0.3.0 does) or changes what is saved or the
-  rules (0.3.1 and 0.3.2 do). Saving a scan deletes, in that folder, the saved scans that this version can't use, the
+  rules (0.3.1, 0.3.2 and 0.3.3 do). Saving a scan deletes, in that folder, the saved scans that this version can't use, the
   earlier ones of the same Data folder, and `official-*.txt.tmp` files over an hour old (0.3.2).
 
 ## 7. Outputs
