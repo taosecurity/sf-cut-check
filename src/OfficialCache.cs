@@ -258,8 +258,8 @@ public sealed class OfficialCache
         {
             var k = ix.KeyOf(id);
             if (!IsOfficial(k)) continue;
-            if (failedLinks.Contains(k) && ix.FailedIds.Add(id)) marked++;
-            if (failedCellFields.Contains(k) && ix.CellFieldFailedIds.Add(id)) marked++;
+            if (failedLinks.Contains(k) && ix.FailedIds.Add(id)) { marked++; Unreadable(k, "links"); }
+            if (failedCellFields.Contains(k) && ix.CellFieldFailedIds.Add(id)) { marked++; Unreadable(k, "cell location or linked references"); }
             var rule = TierOf(k) switch
             {
                 Tier.Strong => Rules.OfficialStrong,
@@ -273,5 +273,12 @@ public sealed class OfficialCache
         }
         if (marked > 0) Log.Write($"marked {marked:N0} official records the saved scan lists as unreadable by Mutagen");
         return n;
+
+        // Listed one by one, as a full read lists them (0.3.1).
+        void Unreadable(FormKey k, string what)
+        {
+            ix.Failed.Add((k, "official record", $"{what} unreadable (from the saved scan)"));
+            Log.Write($"Mutagen failed on official record {k}: {what} unreadable (from the saved scan)");
+        }
     }
 }
