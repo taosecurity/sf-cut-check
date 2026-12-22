@@ -6,6 +6,8 @@
 // (FormatVersion 2) it also lists the records Mutagen couldn't read, so they're CannotCheck there as in a full read.
 // Since 0.3.1 (FormatVersion 3) it also keeps what rule ship-technician needs: the EditorIDs of the ship builder
 // workbench and the VendorSM_ keywords, and the NPCs whose record carries one of those keywords.
+// Since 0.3.3 (FormatVersion 5) it also says which official records exist, one line per plugin: a record that doesn't
+// exist isn't Strong, it's nothing, as in a full read.
 //
 // When it's used: the key is each official plugin's name, size and modified time, plus the tool's rules version, the
 // file format, (since 0.3.0) the Mutagen version that read the plugins and (since 0.3.2) the Data folder. A Starfield patch, adding or removing a
@@ -17,6 +19,8 @@
 // Why the answers match a full read: an official record can't link to a mod's records, so a mod's record is reached
 // only through the mod itself (its own roots, or its versions of official records, which start from the official
 // record's saved tier) or through its non-official masters, which are read in full. Tests compare both ways.
+using System.IO.Compression;
+using System.Numerics;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
@@ -33,8 +37,9 @@ public sealed class OfficialCache
     /// <summary>The layout of the saved file. Change it whenever what's saved changes, so an older file isn't misread:
     /// it's part of the key, so an older file is simply not found and the scan runs again. Kept apart from RulesVersion
     /// (a format change doesn't change any official verdict). 2 (0.2.0): adds the records Mutagen couldn't read.
-    /// 3 (0.3.1): adds the ship technician data. 4 (0.3.2): adds the Data folder it belongs to (a hash).</summary>
-    public const int FormatVersion = 4;
+    /// 3 (0.3.1): adds the ship technician data. 4 (0.3.2): adds the Data folder it belongs to (a hash).
+    /// 5 (0.3.3): adds the records that exist.</summary>
+    public const int FormatVersion = 5;
 
     // Marks for the lines of records Mutagen couldn't read (0.2.0): "!links" = its own links (RefIndex.FailedIds),
     // "!cell-fields" = a cell's location or linked references (RefIndex.CellFieldFailedIds). A record can have both.
@@ -43,6 +48,8 @@ public sealed class OfficialCache
     // Marks for the ship technician data (0.3.1): FormKey, mark, EditorID; and NPC, mark, keyword FormKey.
     const string EditorIdMark = "!editorid\t";
     const string CarriesMark = "!carries\t";
+    // Mark for the records that exist (0.3.3), one line per official plugin: 000000:plugin, mark, count, FormIDs (Pack).
+    const string ExistMark = "!exist\t";
 
     public string Key { get; }
     readonly string folder;                                          // FolderId of the Data folder it belongs to
@@ -52,11 +59,12 @@ public sealed class OfficialCache
     readonly HashSet<FormKey> failedCellFields;
     readonly Dictionary<FormKey, string> editorIds;                  // the workbench, the VendorSM_ keywords, their carriers
     readonly HashSet<(FormKey Npc, FormKey Keyword)> carriers;       // NPCs whose record carries a VendorSM_ keyword
+    readonly Dictionary<string, byte[]> exist;                       // per official plugin, one bit for each FormID that exists
     public HashSet<string> Plugins { get; }
 
     OfficialCache(string key, string folder, string madeUtc, Dictionary<FormKey, Tier> notStrong, HashSet<FormKey> failedLinks,
         HashSet<FormKey> failedCellFields, Dictionary<FormKey, string> editorIds,
-        HashSet<(FormKey Npc, FormKey Keyword)> carriers, IEnumerable<string> plugins)
+        HashSet<(FormKey Npc, FormKey Keyword)> carriers, Dictionary<string, byte[]> exist, IEnumerable<string> plugins)
     {
         Key = key;
         this.folder = folder;
@@ -66,6 +74,7 @@ public sealed class OfficialCache
         this.failedCellFields = failedCellFields;
         this.editorIds = editorIds;
         this.carriers = carriers;
+        this.exist = exist;
         Plugins = new HashSet<string>(plugins, StringComparer.OrdinalIgnoreCase);
     }
 
@@ -73,10 +82,56 @@ public sealed class OfficialCache
     public int FailedLinksCount => failedLinks.Count;
     public int FailedCellFieldsCount => failedCellFields.Count;
 
-    /// <summary>The tier the full official scan gave this record (Strong unless the cache lists it).</summary>
+    /// <summary>The tier the full official scan gave this record (Strong unless the cache lists it). Only for a record
+    /// that exists (Exists).</summary>
     public Tier TierOf(FormKey k) => notStrong.TryGetValue(k, out var t) ? t : Tier.Strong;
 
     public bool IsOfficial(FormKey k) => Plugins.Contains(k.ModKey.FileName);
+
+    /// <summary>Whether the full official scan read a record with this FormKey (0.3.3).</summary>
+    public bool Exists(FormKey k) =>
+        exist.TryGetValue(k.ModKey.FileName, out var bits) && k.ID / 8 < bits.Length && (bits[k.ID / 8] & 1 << (int)(k.ID % 8)) != 0;
+
+    /// <summary>For each official plugin, one bit for each FormID the scan read a record for. A FormID has 24 bits, so a
+    /// plugin's list is 2 MB at most.</summary>
+    static Dictionary<string, byte[]> ExistBits(IEnumerable<FormKey> keys, IReadOnlyList<string> officialPlugins)
+    {
+        var exist = officialPlugins.ToDictionary(p => p, _ => Array.Empty<byte>(), StringComparer.OrdinalIgnoreCase);
+        foreach (var g in keys.GroupBy(k => k.ModKey))
+        {
+            if (!exist.ContainsKey(g.Key.FileName)) continue;
+            var ids = g.Select(k => k.ID).ToList();
+            var bits = new byte[ids.Max() / 8 + 1];
+            foreach (var id in ids) bits[id / 8] |= (byte)(1 << (int)(id % 8));
+            exist[g.Key.FileName] = bits;
+        }
+        return exist;
+    }
+
+    static long CountBits(byte[] bits) => bits.Sum(b => (long)BitOperations.PopCount(b));
+
+    // The bits as text for one line of the saved file: how many are set, then the bytes, deflated, in base64.
+    static string Pack(byte[] bits)
+    {
+        using var packed = new MemoryStream();
+        using (var z = new DeflateStream(packed, CompressionLevel.Optimal)) z.Write(bits);
+        return $"{CountBits(bits)}\t{Convert.ToBase64String(packed.ToArray())}";
+    }
+
+    // Null when the text is damaged: it can't be unpacked, or the count is another one.
+    static byte[]? Unpack(string text)
+    {
+        var tab = text.IndexOf('\t');
+        if (tab < 0) return null;
+        try
+        {
+            using var z = new DeflateStream(new MemoryStream(Convert.FromBase64String(text[(tab + 1)..])), CompressionMode.Decompress);
+            using var bits = new MemoryStream();
+            z.CopyTo(bits);
+            return CountBits(bits.ToArray()).ToString() == text[..tab] ? bits.ToArray() : null;
+        }
+        catch (Exception e) when (e is FormatException or InvalidDataException) { return null; }
+    }
 
     // 0.1.9 rename: SF_CUT_CHECK_CACHE_DIR. The old SFCUTCHECK_CACHE_DIR is still read, second, though the 0.2.0
     // CHANGELOG entry expected 0.2.0 to be the last release that did; the docs prefer the new name.
@@ -163,6 +218,7 @@ public sealed class OfficialCache
             var failedCellFields = new HashSet<FormKey>();
             var editorIds = new Dictionary<FormKey, string>();
             var carriers = new HashSet<(FormKey Npc, FormKey Keyword)>();
+            var exist = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
             string made = "?";
             foreach (var line in File.ReadLines(path))
             {
@@ -180,13 +236,18 @@ public sealed class OfficialCache
                     case var s when s.StartsWith(EditorIdMark, StringComparison.Ordinal): editorIds[fk] = s[EditorIdMark.Length..]; break;
                     case var s when s.StartsWith(CarriesMark, StringComparison.Ordinal) && FormKey.TryFactory(s.AsSpan(CarriesMark.Length), out var kw):
                         carriers.Add((fk, kw)); break;
+                    case var s when s.StartsWith(ExistMark, StringComparison.Ordinal):
+                        exist[fk.ModKey.FileName] = Unpack(s[ExistMark.Length..])
+                            ?? throw new InvalidDataException($"the list of the records of {fk.ModKey.FileName} is damaged"); break;
                     default: throw new InvalidDataException($"bad line: {line}");
                 }
             }
-            Log.Write($"loaded the saved official scan {Log.Describe(path)}: {notStrong.Count:N0} records not strongly reached, " +
+            if (officialPlugins.FirstOrDefault(p => !exist.ContainsKey(p)) is { } unlisted)
+                throw new InvalidDataException($"the list of the records of {unlisted} is missing");
+            Log.Write($"loaded the saved official scan {Log.Describe(path)}: {exist.Values.Sum(CountBits):N0} records, {notStrong.Count:N0} not strongly reached, " +
                       $"{failedLinks.Count:N0} with links Mutagen couldn't read, {failedCellFields.Count:N0} cells with unreadable fields, " +
                       $"{carriers.Select(c => c.Npc).Distinct().Count():N0} NPCs with a technician keyword");
-            return new OfficialCache(key, FolderId(dataDir), made, notStrong, failedLinks, failedCellFields, editorIds, carriers, officialPlugins);
+            return new OfficialCache(key, FolderId(dataDir), made, notStrong, failedLinks, failedCellFields, editorIds, carriers, exist, officialPlugins);
         }
         catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException)
         {
@@ -219,7 +280,7 @@ public sealed class OfficialCache
             }
         }
         return new OfficialCache(KeyFor(dataDir, officialPlugins), FolderId(dataDir), DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm") + " UTC", notStrong,
-            failedLinks, failedCellFields, editorIds, carriers, officialPlugins);
+            failedLinks, failedCellFields, editorIds, carriers, ExistBits(ix.Defined.Select(ix.KeyOf), officialPlugins), officialPlugins);
     }
 
     /// <summary>Writes the cache; a failure is logged, not fatal (the next run just scans again).</summary>
@@ -249,6 +310,9 @@ public sealed class OfficialCache
                     wtr.WriteLine($"{k}\t{EditorIdMark}{edid}");
                 foreach (var line in carriers.Select(c => $"{c.Npc}\t{CarriesMark}{c.Keyword}").OrderBy(s => s, StringComparer.Ordinal))
                     wtr.WriteLine(line);
+                wtr.WriteLine("# the records that exist: 000000:plugin<TAB>!exist<TAB>how many<TAB>one bit for each FormID, deflated, in base64");
+                foreach (var p in officialPlugins)
+                    wtr.WriteLine($"000000:{p}\t{ExistMark}{Pack(exist[p])}");
             }
             File.Move(tmp, path, overwrite: true);
             Log.Write($"saved the official scan to {Log.Describe(path)}");
@@ -314,7 +378,8 @@ public sealed class OfficialCache
     /// <summary>Adds the official records a small index refers to as roots at their saved tiers, and marks those Mutagen
     /// couldn't read in the full scan the same way a full read would (0.2.0), so their verdict is CannotCheck as there.
     /// First it adds the official technicians that carry a keyword the index refers to, so rule ship-technician works
-    /// as in a full read (0.3.1).</summary>
+    /// as in a full read (0.3.1). An official FormKey without a record is left alone (0.3.3): nothing starts from it, and a
+    /// record the plugin itself adds under one is judged like its other records.</summary>
     public int SeedRoots(RefIndex ix)
     {
         ix.AddSavedTechnicians(carriers, editorIds);
@@ -323,7 +388,7 @@ public sealed class OfficialCache
         for (var id = 0; id < ix.NodeCount; id++)
         {
             var k = ix.KeyOf(id);
-            if (!IsOfficial(k)) continue;
+            if (!IsOfficial(k) || !Exists(k)) continue;
             // The plugin's own whole version of the record decides, as in a full read (0.3.2).
             if (failedLinks.Contains(k) && !ix.HasWholeVersion(id) && ix.FailedIds.Add(id)) { marked++; Unreadable(k, "links"); }
             if (failedCellFields.Contains(k) && ix.CellFieldFailedIds.Add(id)) { marked++; Unreadable(k, "cell location or linked references"); }

@@ -334,11 +334,9 @@ it can't find). Every error message says what to change or what stopped the run.
 - **A few engine-picked cells stay "not used".** About 20 cells that the engine chooses by itself have no link in
   the data, so they show as not used until a starting point is proven.
 - **Some rare cases aren't handled:** a record a mod adds with an official plugin's FormKey (injected by hand in
-  xEdit) is treated as a starting point; a condition the reader can't read counts its links as uses (`--log` records
+  xEdit) isn't in the report of `--plugin`, which lists only records with the plugin's own FormKeys; a condition the reader can't read counts its links as uses (`--log` records
   it). A record that couldn't be read stays CannotCheck when the later version is a partial form (one that holds only
-  some fields), or when it is a cell whose location or linked references couldn't be read. With the saved scan, a record that
-  belongs to an official record that doesn't exist (such as a form list that joins a missing official list) counts as
-  reached; `--no-cache` gives the right answer.
+  some fields), or when it is a cell whose location or linked references couldn't be read.
 - **`--log` and plugin names.** A `--log` name that is a hard link of a plugin isn't recognized as one, so it isn't
   refused.
 - **Long-path `--log` names.** A `--log` path written with the `\\?\` long-path prefix is refused, because its colon

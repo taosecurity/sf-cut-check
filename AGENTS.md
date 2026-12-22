@@ -170,7 +170,7 @@ folder if it doesn't exist.
     no text in it keeps English names. It changes names only, never verdicts.
 - **The saved scan of the official files:** `%LOCALAPPDATA%\sf-cut-check\official-<key>.txt` (or the folder in the
   `SF_CUT_CHECK_CACHE_DIR` environment variable; the old name `SFCUTCHECK_CACHE_DIR` still works for now, but the new name is preferred). Up to 0.1.8 it was
-  in `%LOCALAPPDATA%\sfcutcheck`, which can be deleted. It holds about 520,000 lines (FormID and tier, plus the ship technicians and their keywords; about 15 MB). It's safe to delete,
+  in `%LOCALAPPDATA%\sfcutcheck`, which can be deleted. It holds about 520,000 lines (FormID and tier, plus the ship technicians and their keywords, and one packed line per plugin with the FormIDs that exist; about 16 MB). It's safe to delete,
   and it's rebuilt when the official files' sizes or dates change, when the Data folder is another one (moved or
   copied), or when an sf-cut-check update brings a new Mutagen version (0.3.0 does) or changes what is saved or the
   rules (0.3.1 and 0.3.2 do). Saving a scan deletes, in that folder, the saved scans that this version can't use, the
@@ -224,8 +224,6 @@ folder if it doesn't exist.
   plugin and the record (for a cell of a worldspace, only the plugin).
 - **Later versions:** a later whole version of an unreadable record decides. A later partial form doesn't, and neither
   does a later version of a cell whose location or linked references couldn't be read.
-- **A missing official record:** with the saved scan, what belongs to an official FormID that doesn't exist (such as a
-  form list that joins a missing official list) counts as reached; `--no-cache` gives the right answer.
 - **Known gaps:** a `--log` name that is a hard link of a plugin isn't recognized; `--log` given twice leaves
   the first file empty.
 - **Long-path log names:** a `--log` path with the `\\?\` prefix is refused (its colon looks like a file stream).
