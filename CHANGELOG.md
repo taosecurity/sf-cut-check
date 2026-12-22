@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.3.1 (unreleased)
+
+### What's new
+
+`scan --plugin` with the saved scan now applies the `ship-technician` rule to a mod's own ship builder recipes, so it gives them the same verdicts as `--no-cache` does, without reading the official files each time. A good plugin with a very large list in its header (over 65,535 bytes, which the file stores behind an XXXX size marker) is now read; 0.3.0 could call such a plugin damaged, depending on the list's contents (it now reads plugins through BuildKit 0.9.1). The first `scan --plugin` after the update scans the official files again, because the saved scan now keeps more about them. In a plain `scan`, the "recipe" starting-point count in the console and report.json is lower by the number of ship technician recipes, which are now counted once; no verdict changes because of that.
+
+### Example
+
+A made-up mod with seven ship builder recipes, checked against the saved scan. On 0.3.0:
+
+    RESULT: SctMod.esm adds 18 records, and the game reaches all of them. 14 are reached only through a recipe, research project or condition check, so they're marked Maybe. None is reached only from test cells.
+
+On 0.3.1, the same as with `--no-cache`:
+
+    RESULT: SctMod.esm adds 18 records, and the game reaches all of them. 6 are reached only through a recipe, research project or condition check, so they're marked Maybe. None is reached only from test cells.
+
+### Fixes
+
+- **Ship technician recipes with the saved scan.** The saved scan keeps what the rule needs from the official files.
+- **Large header lists.** A plugin whose header uses the XXXX size marker is read, not refused.
+- **Recipes counted once.** A recipe the `ship-technician` rule counts is no longer also counted under `recipe`.
+- **Unreadable official records.** With the saved scan, the official records that couldn't be read are kept and written to the log one by one.
+- **Invisible characters.** The console also escapes invisible characters outside the Basic Multilingual Plane (tag characters).
+- **Old saved scans.** Saving a scan deletes the saved scans in the same folder that this version can't use.
+- **Usage text.** It names `--no-cache`.
+- **Docs.** README and AGENTS.md drop the limits fixed here, and no longer say the old `SFCUTCHECK_CACHE_DIR` name works only up to 0.2.0. AGENTS.md says building from source needs the .NET 10 SDK or a newer one.
+
 ## 0.3.0 (2026-12-17)
 
 ### What's new
