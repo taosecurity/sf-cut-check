@@ -224,6 +224,9 @@ folder if it doesn't exist.
   plugin and the record (for a cell of a worldspace, only the plugin).
 - **Later versions:** a later whole version of an unreadable record decides. A later partial form doesn't, and neither
   does a later version of a cell whose location or linked references couldn't be read.
+- **Content added under an official FormKey without a record:** with the saved scan, a weapon, item or other content
+  that a mod adds there counts as reached, and so does what it uses, when a used official record only checks that
+  FormKey in a condition. `--no-cache` gives the right answer, Maybe.
 - **Known gaps:** a `--log` name that is a hard link of a plugin isn't recognized; `--log` given twice leaves
   the first file empty.
 - **Long-path log names:** a `--log` path with the `\\?\` prefix is refused (its colon looks like a file stream).
