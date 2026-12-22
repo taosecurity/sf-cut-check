@@ -1,7 +1,7 @@
 # sf-cut-check: instructions for AI assistants
 
 These steps are for an AI assistant (or anyone) helping a Starfield player or mod author use sf-cut-check. Every
-command here was run once on sf-cut-check 0.3.0 before release. The [README](README.md) has the full description.
+command here was run once on sf-cut-check 0.3.1 before release. The [README](README.md) has the full description.
 
 ## 1. What it is for
 
@@ -57,7 +57,7 @@ Pick one. Files come from https://github.com/taosecurity/sf-cut-check/releases (
        dotnet test tests/SfCutCheck.Tests
 
    The program is then `src/bin/Release/net10.0/sf-cut-check` (`sf-cut-check.exe` on Windows). The tests need no game
-   files: 268 pass.
+   files: 281 pass.
 
 ## 4. Prove the install works
 
@@ -170,7 +170,7 @@ folder if it doesn't exist.
     no text in it keeps English names. It changes names only, never verdicts.
 - **The saved scan of the official files:** `%LOCALAPPDATA%\sf-cut-check\official-<key>.txt` (or the folder in the
   `SF_CUT_CHECK_CACHE_DIR` environment variable; the old name `SFCUTCHECK_CACHE_DIR` still works for now, but the new name is preferred). Up to 0.1.8 it was
-  in `%LOCALAPPDATA%\sfcutcheck`, which can be deleted. It holds about 520,000 lines (FormID and tier, about 15 MB). It's safe to delete,
+  in `%LOCALAPPDATA%\sfcutcheck`, which can be deleted. It holds about 520,000 lines (FormID and tier, plus the ship technicians and their keywords; about 15 MB). It's safe to delete,
   and it's rebuilt when the official files' sizes or dates change, or when an sf-cut-check update brings a new
   Mutagen version (0.3.0 does) or saves more about the official files (0.3.1 does). Saving a scan deletes the saved
   scans in that folder that this version can't use (0.3.1).
