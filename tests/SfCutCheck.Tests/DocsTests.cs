@@ -36,6 +36,16 @@ public sealed class DocsTests
     }
 
     [Fact]
+    public void UsageNamesEveryOption()
+    {
+        // The usage text printed with a mistake or with no command: the lines of the Usage constant.
+        var usage = Regex.Match(RepoFile(Path.Combine("src", "Program.cs")), "const string Usage =(.*?);\r?\n", RegexOptions.Singleline).Groups[1].Value;
+        Assert.Contains("sf-cut-check scan", usage);
+        var missing = Options().Where(o => !usage.Contains(o)).ToList();
+        Assert.True(missing.Count == 0, $"the usage text doesn't mention: {string.Join(", ", missing)}");
+    }
+
+    [Fact]
     public void DocsGiveTheCurrentVersion()
     {
         var version = Regex.Match(RepoFile(Path.Combine("src", "Program.cs")), "const string Version = \"([^\"]+)\"").Groups[1].Value;

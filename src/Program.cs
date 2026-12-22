@@ -13,7 +13,7 @@ const string Version = "0.3.0";
 const string DefaultData = @"C:\Program Files (x86)\Steam\steamapps\common\Starfield\Data";
 const string Usage =
     "usage:\n" +
-    "  sf-cut-check scan [--data <Data folder>] [--plugins a.esm,b.esm | --plugin <file.esm> [--masters-dir <folder>]...] [--types Weapon,Armor] [--all-types] [--out <folder>] [--language <code>] [--verbose] [--log <file>]\n" +
+    "  sf-cut-check scan [--data <Data folder>] [--plugins a.esm,b.esm | --plugin <file.esm> [--masters-dir <folder>]... [--no-cache]] [--types Weapon,Armor] [--all-types] [--out <folder>] [--language <code>] [--verbose] [--log <file>]\n" +
     "  sf-cut-check why <FormID:Plugin.esm | EditorID> [more records...] [--data <Data folder>] [--plugins a.esm,b.esm] [--language <code>] [--verbose] [--log <file>]\n" +
     "  sf-cut-check find <text> [more...] [--word] [--types Weapon,Armor] [--max N] [--data ...] [--plugins ...] [--language <code>] [--verbose] [--log <file>]\n" +
     "  sf-cut-check spike [--data <Data folder>] [--plugins a.esm,b.esm] [--skip Type,Type]\n" +
