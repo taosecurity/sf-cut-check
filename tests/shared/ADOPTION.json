@@ -42,7 +42,6 @@
     "c-case-twin-folders": "the tool looks in no fixed subfolder that could exist twice."
   },
   "known_limits": {
-    "out-hardlink-to-input": "E: a --log name that is a hard link (a second name) of a plugin is not recognised; only the name and a symbolic link's target are checked.",
-    "SharedTest-Oversize.esm": "C: a plugin whose header holds an XXXX size marker is refused with a message that names it, not read (BuildKit 0.3.1's header reader does not follow XXXX; real plugins do not have one)."
+    "out-hardlink-to-input": "E: a --log name that is a hard link (a second name) of a plugin is not recognised; only the name and a symbolic link's target are checked."
   }
 }

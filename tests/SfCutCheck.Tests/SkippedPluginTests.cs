@@ -2,6 +2,10 @@
 // file never ends up in the saved official scan. Each case runs the built sf-cut-check.dll as a child process, with the
 // saved-scan folder pointed into the test's own temp folder. Made-up plugins only.
 using System.Diagnostics;
+using BuildKit;
+using Mutagen.Bethesda;
+using Mutagen.Bethesda.Plugins.Binary.Parameters;
+using Mutagen.Bethesda.Starfield;
 using Xunit;
 
 public class SkippedPluginTests
@@ -43,6 +47,32 @@ public class SkippedPluginTests
             Assert.Contains("damaged", text);
             var report = File.ReadAllText(Path.Combine(root, "out", "report.json"));
             Assert.Contains("found or are damaged: SharedTest-CutBody.esm", report);
+        }
+        finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
+    }
+
+    // 0.3.1: a list over 65,535 bytes in the header is stored behind an XXXX size marker. 0.3.0 took the FormIDs in it for
+    // header fields and, depending on their bytes (as with this list), called a good plugin damaged.
+    [Fact]
+    public void PluginWithAVeryLargeHeaderListIsScanned()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "sfcc-skip-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var data = NewData(root);
+            var path = Path.Combine(data, "SctBigHeader.esm");
+            var mod = Plugin.New("SctBigHeader.esm", PluginStyle.Full, "test", "made-up mod with a very large header list");
+            mod.Weapons.AddNew("SCT_BigHeaderWeapon");
+            mod.WriteToBinary(path, new BinaryWriteParameters());
+            var plugin = File.ReadAllBytes(path);
+            var headerEnd = 24 + BitConverter.ToInt32(plugin, 4);
+            var list = Enumerable.Range(0x00100800, 20000).SelectMany(BitConverter.GetBytes).ToArray();
+            byte[] field = [.. "XXXX"u8, 4, 0, .. BitConverter.GetBytes(list.Length), .. "ONAM"u8, 0, 0, .. list];
+            File.WriteAllBytes(path, [.. plugin[..4], .. BitConverter.GetBytes(headerEnd - 24 + field.Length), .. plugin[8..headerEnd], .. field, .. plugin[headerEnd..]]);
+            var (exit, text) = Run(Path.Combine(root, "cache"), "scan", "--data", data, "--plugin", "SctBigHeader.esm", "--no-cache", "--out", Path.Combine(root, "out"));
+            Assert.DoesNotContain("damaged", text);
+            Assert.Contains("SctBigHeader.esm adds 1 record", text);
+            Assert.Equal(1, exit);   // the weapon is read, and nothing links to it
         }
         finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
     }

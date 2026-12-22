@@ -1,4 +1,4 @@
-// 0.3.0: sf-cut-check runs on .NET 10 and reads plugins with Mutagen 0.55.0 (through BuildKit 0.8.0). These fail if a
+// 0.3.0: sf-cut-check runs on .NET 10 and reads plugins with Mutagen 0.55.0 (through BuildKit). These fail if a
 // project file or lock file drifts back to an older runtime or Mutagen.
 using Mutagen.Bethesda.Starfield;
 using Xunit;

@@ -219,8 +219,8 @@ folder if it doesn't exist.
   report still lists only the mod's records.
 - **A mod that revives unused official content:** check it with `scan --plugin MyMod.esm --no-cache`. With the saved
   scan, a record in an unused official chain that the mod brings back can come out as a false Orphaned.
-- **Known gaps:** a `--log` name that is a hard link of a plugin isn't recognized; a plugin whose header uses the XXXX
-  size marker is refused by name, not read; `--log` given twice leaves the first file empty.
+- **Known gaps:** a `--log` name that is a hard link of a plugin isn't recognized; `--log` given twice leaves
+  the first file empty.
 - **Console and log text:** invisible characters outside the Basic Multilingual Plane (tag characters) in a name pass
   the console's escaping; a `--log` path with the `\\?\` prefix is refused (its colon looks like a file stream).
 - **Overrides:** links from every version of a record count.

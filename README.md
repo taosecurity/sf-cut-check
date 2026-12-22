@@ -332,8 +332,7 @@ it can't find). Every error message says what to change.
   first version can't be read stays CannotCheck even if a later override reads; a condition the reader can't read
   counts its links as uses (`--log` records it).
 - **`--log` and plugin names.** A `--log` name that is a hard link of a plugin isn't recognized as one, so it isn't
-  refused. A plugin whose header uses the XXXX size marker is refused by name, not read (the plugin reader,
-  BuildKit 0.8.0, doesn't read it).
+  refused.
 - **Console and log text edges.** The console escapes invisible control characters in names by UTF-16 unit, so
   invisible characters outside the Basic Multilingual Plane (tag characters) pass through unescaped. A `--log` path
   written with the `\\?\` long-path prefix is refused, because its colon looks like an NTFS file stream; give a
