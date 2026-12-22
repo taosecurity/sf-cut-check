@@ -170,7 +170,7 @@ folder if it doesn't exist.
     no text in it keeps English names. It changes names only, never verdicts.
 - **The saved scan of the official files:** `%LOCALAPPDATA%\sf-cut-check\official-<key>.txt` (or the folder in the
   `SF_CUT_CHECK_CACHE_DIR` environment variable; the old name `SFCUTCHECK_CACHE_DIR` still works for now, but the new name is preferred). Up to 0.1.8 it was
-  in `%LOCALAPPDATA%\sfcutcheck`, which can be deleted. It holds about 520,000 lines (FormID and tier, plus the ship technicians and their keywords, and one packed line per plugin with the FormIDs that exist; about 16 MB). It's safe to delete,
+  in `%LOCALAPPDATA%\sfcutcheck`, which can be deleted. It holds about 520,000 lines (FormID and tier, plus the ship technicians and their keywords, and one packed line per plugin with the FormIDs that exist or that a reached record names; about 16 MB). It's safe to delete,
   and it's rebuilt when the official files' sizes or dates change, when the Data folder is another one (moved or
   copied), or when an sf-cut-check update brings a new Mutagen version (0.3.0 does) or changes what is saved or the
   rules (0.3.1, 0.3.2 and 0.3.3 do). Saving a scan deletes, in that folder, the saved scans that this version can't use, the

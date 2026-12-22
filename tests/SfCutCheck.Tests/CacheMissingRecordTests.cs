@@ -1,9 +1,11 @@
 // 0.3.3: the saved official scan knows which official records exist, so what a mod's record gets from an official record
 // that doesn't exist is the same as in a full read (--no-cache). Before, every official FormKey the saved scan didn't
-// list as unreached counted as a used record, one that doesn't exist too.
+// list as unreached counted as a used record, one that doesn't exist too. One that a used official record names is
+// reached both ways, record or not.
 //
 // Made-up plugins in a temp folder:
-//   SctOfficial.esm  stands in for the official files: a quest that starts with the game, and one nothing starts.
+//   SctOfficial.esm  stands in for the official files: a quest that starts with the game, and one nothing starts. Each
+//                    names FormKeys no official file has a record for, as the real files do.
 //   SctUpdate.esm    a second official file: it adds a form list under SctOfficial.esm's FormKeys.
 //   SctMod.esm       a "mod": records that belong to official records that exist and to some that don't, and a form list
 //                    of its own under one of SctOfficial.esm's FormKeys.
@@ -35,8 +37,17 @@ public sealed class CacheMissingRecordTests : IDisposable
         started.Data = new QuestData { Flags = Quest.Flag.StartGameEnabled };
         var unused = off.Quests.AddNew("SCT_OfficialUnused");
         unused.Data = new QuestData();
+        Names(started, 0xFFC, 0xFFB);
+        Names(unused, 0xFFA);
         off.WriteToBinary(Path.Combine(dir, OfficialName), new BinaryWriteParameters());
         FormKey Official(uint id) => new(off.ModKey, id);
+        void Names(Quest q, params uint[] ids)
+        {
+            var script = new ScriptEntry { Name = q.EditorID + "Script", Properties = new ExtendedList<ScriptProperty>() };
+            foreach (var id in ids)
+                script.Properties.Add(new ScriptObjectProperty { Name = $"P{id:X}", Object = new FormLink<IStarfieldMajorRecordGetter>(Official(id)) });
+            q.VirtualMachineAdapter = new QuestAdapter { Scripts = new ExtendedList<ScriptEntry> { script } };
+        }
         var missing = Official(0xFFE);
 
         using var g = new GameData(dir);
@@ -69,16 +80,23 @@ public sealed class CacheMissingRecordTests : IDisposable
         }
         Joins("SCT_ListJoinsMissing", missing, "SCT_WeaponInMissing");
         Joins("SCT_ListJoinsAdded", addedList.FormKey, "SCT_WeaponInAdded");
+        Joins("SCT_ListJoinsNamed", Official(0xFFC), "SCT_WeaponInNamed");
+        Joins("SCT_ListJoinsNamedByUnused", Official(0xFFA), "SCT_WeaponInNamedByUnused");
         MessageOf("SCT_MessageOfMissing", missing);
         MessageOf("SCT_MessageOfStarted", started.FormKey);
         MessageOf("SCT_MessageOfUnused", unused.FormKey);
         var package = mod.Packages.AddNew("SCT_PackageOfMissing");
         keys["SCT_PackageOfMissing"] = package.FormKey;
         package.OwnerQuest.SetTo(missing);
-        var injected = new FormList(Official(0xFFD), StarfieldRelease.Starfield) { EditorID = "SCT_Injected" };
-        keys["SCT_Injected"] = injected.FormKey;
-        injected.Items.Add(NewWeapon("SCT_WeaponInInjected").ToLink<IStarfieldMajorRecordGetter>());
-        mod.FormLists.Add(injected);
+        void Injects(string edid, uint id, string weapon)
+        {
+            var injected = new FormList(Official(id), StarfieldRelease.Starfield) { EditorID = edid };
+            keys[edid] = injected.FormKey;
+            injected.Items.Add(NewWeapon(weapon).ToLink<IStarfieldMajorRecordGetter>());
+            mod.FormLists.Add(injected);
+        }
+        Injects("SCT_Injected", 0xFFD, "SCT_WeaponInInjected");
+        Injects("SCT_InjectedNamed", 0xFFB, "SCT_WeaponInInjectedNamed");
         PluginWriter.Write(mod, dir, g, new WriteOptions { GapCheck = false, FixEffects = false });
     }
 
@@ -101,6 +119,12 @@ public sealed class CacheMissingRecordTests : IDisposable
     [InlineData("SCT_MessageOfUnused", Verdict.Orphaned)]
     [InlineData("SCT_Injected", Verdict.Unreferenced)]        // the mod's own record under an official FormKey
     [InlineData("SCT_WeaponInInjected", Verdict.Orphaned)]
+    [InlineData("SCT_ListJoinsNamed", Verdict.Reached)]       // no record, but a used official record names it
+    [InlineData("SCT_WeaponInNamed", Verdict.Reached)]
+    [InlineData("SCT_ListJoinsNamedByUnused", Verdict.Unreferenced)]
+    [InlineData("SCT_WeaponInNamedByUnused", Verdict.Orphaned)]
+    [InlineData("SCT_InjectedNamed", Verdict.Reached)]
+    [InlineData("SCT_WeaponInInjectedNamed", Verdict.Reached)]
     public void SameVerdictFromTheSavedScanAsFromAFullRead(string edid, Verdict expected)
     {
         var full = new Walk(Read([.. Officials, ModName]));

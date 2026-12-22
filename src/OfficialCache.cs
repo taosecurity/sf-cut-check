@@ -7,7 +7,8 @@
 // Since 0.3.1 (FormatVersion 3) it also keeps what rule ship-technician needs: the EditorIDs of the ship builder
 // workbench and the VendorSM_ keywords, and the NPCs whose record carries one of those keywords.
 // Since 0.3.3 (FormatVersion 5) it also says which official records exist, one line per plugin: a record that doesn't
-// exist isn't Strong, it's nothing, as in a full read.
+// exist isn't Strong, it's nothing, as in a full read. A FormKey without a record that a reached official record names
+// (the player reference 000014, or a leftover link) is in that list too, because a full read reaches it.
 //
 // When it's used: the key is each official plugin's name, size and modified time, plus the tool's rules version, the
 // file format, (since 0.3.0) the Mutagen version that read the plugins and (since 0.3.2) the Data folder. A Starfield patch, adding or removing a
@@ -18,7 +19,9 @@
 //
 // Why the answers match a full read: an official record can't link to a mod's records, so a mod's record is reached
 // only through the mod itself (its own roots, or its versions of official records, which start from the official
-// record's saved tier) or through its non-official masters, which are read in full. Tests compare both ways.
+// record's saved tier) or through its non-official masters, which are read in full. The one exception, a record a mod
+// adds under a FormKey that official records name but no official plugin has, starts from that FormKey's saved tier.
+// Tests compare both ways.
 using System.IO.Compression;
 using System.Numerics;
 using System.Reflection;
@@ -48,7 +51,7 @@ public sealed class OfficialCache
     // Marks for the ship technician data (0.3.1): FormKey, mark, EditorID; and NPC, mark, keyword FormKey.
     const string EditorIdMark = "!editorid\t";
     const string CarriesMark = "!carries\t";
-    // Mark for the records that exist (0.3.3), one line per official plugin: 000000:plugin, mark, count, FormIDs (Pack).
+    // Mark for the known records (Exists, 0.3.3), one line per official plugin: 000000:plugin, mark, count, FormIDs (Pack).
     const string ExistMark = "!exist\t";
 
     public string Key { get; }
@@ -88,12 +91,13 @@ public sealed class OfficialCache
 
     public bool IsOfficial(FormKey k) => Plugins.Contains(k.ModKey.FileName);
 
-    /// <summary>Whether the full official scan read a record with this FormKey (0.3.3).</summary>
+    /// <summary>Whether the full official scan read a record with this FormKey, or reached the FormKey from one that
+    /// names it (0.3.3).</summary>
     public bool Exists(FormKey k) =>
         exist.TryGetValue(k.ModKey.FileName, out var bits) && k.ID / 8 < bits.Length && (bits[k.ID / 8] & 1 << (int)(k.ID % 8)) != 0;
 
-    /// <summary>For each official plugin, one bit for each FormID the scan read a record for. A FormID has 24 bits, so a
-    /// plugin's list is 2 MB at most.</summary>
+    /// <summary>For each official plugin, one bit for each FormID in keys. A FormID has 24 bits, so a plugin's list is
+    /// 2 MB at most.</summary>
     static Dictionary<string, byte[]> ExistBits(IEnumerable<FormKey> keys, IReadOnlyList<string> officialPlugins)
     {
         var exist = officialPlugins.ToDictionary(p => p, _ => Array.Empty<byte>(), StringComparer.OrdinalIgnoreCase);
@@ -260,8 +264,9 @@ public sealed class OfficialCache
     public static OfficialCache FromWalk(Walk w, string dataDir, IReadOnlyList<string> officialPlugins)
     {
         var ix = w.Index;
+        var known = Enumerable.Range(0, ix.NodeCount).Where(id => ix.Defined.Contains(id) || w.TierOf[id] != Tier.None).ToList();
         var notStrong = new Dictionary<FormKey, Tier>();
-        foreach (var id in ix.Defined)
+        foreach (var id in known)
             if (w.TierOf[id] != Tier.Strong) notStrong[ix.KeyOf(id)] = w.TierOf[id];
         var failedLinks = ix.FailedIds.Select(ix.KeyOf).ToHashSet();
         var failedCellFields = ix.CellFieldFailedIds.Select(ix.KeyOf).ToHashSet();
@@ -280,7 +285,7 @@ public sealed class OfficialCache
             }
         }
         return new OfficialCache(KeyFor(dataDir, officialPlugins), FolderId(dataDir), DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm") + " UTC", notStrong,
-            failedLinks, failedCellFields, editorIds, carriers, ExistBits(ix.Defined.Select(ix.KeyOf), officialPlugins), officialPlugins);
+            failedLinks, failedCellFields, editorIds, carriers, ExistBits(known.Select(ix.KeyOf), officialPlugins), officialPlugins);
     }
 
     /// <summary>Writes the cache; a failure is logged, not fatal (the next run just scans again).</summary>
@@ -310,7 +315,7 @@ public sealed class OfficialCache
                     wtr.WriteLine($"{k}\t{EditorIdMark}{edid}");
                 foreach (var line in carriers.Select(c => $"{c.Npc}\t{CarriesMark}{c.Keyword}").OrderBy(s => s, StringComparer.Ordinal))
                     wtr.WriteLine(line);
-                wtr.WriteLine("# the records that exist: 000000:plugin<TAB>!exist<TAB>how many<TAB>one bit for each FormID, deflated, in base64");
+                wtr.WriteLine("# the records that exist or that a reached record names: 000000:plugin<TAB>!exist<TAB>how many<TAB>one bit for each FormID, deflated, in base64");
                 foreach (var p in officialPlugins)
                     wtr.WriteLine($"000000:{p}\t{ExistMark}{Pack(exist[p])}");
             }
@@ -378,8 +383,8 @@ public sealed class OfficialCache
     /// <summary>Adds the official records a small index refers to as roots at their saved tiers, and marks those Mutagen
     /// couldn't read in the full scan the same way a full read would (0.2.0), so their verdict is CannotCheck as there.
     /// First it adds the official technicians that carry a keyword the index refers to, so rule ship-technician works
-    /// as in a full read (0.3.1). An official FormKey without a record is left alone (0.3.3): nothing starts from it, and a
-    /// record the plugin itself adds under one is judged like its other records.</summary>
+    /// as in a full read (0.3.1). An official FormKey without a record that no reached official record names is left alone
+    /// (0.3.3): nothing starts from it, and a record the plugin itself adds under one is judged like its other records.</summary>
     public int SeedRoots(RefIndex ix)
     {
         ix.AddSavedTechnicians(carriers, editorIds);
