@@ -23,7 +23,7 @@ sf-cut-check runs on your own computer. It collects no data and sends nothing an
 - With `--log <file>`, a troubleshooting log at that path. It holds the Data folder path, plugin names, sizes and
   dates, and counts. No personal data beyond the folder paths on your computer.
 
-- The saved scan of the official files, `%LOCALAPPDATA%\sf-cut-check\official-<key>.txt` (about 25 MB): a list of
+- The saved scan of the official files, `%LOCALAPPDATA%\sf-cut-check\official-<key>.txt` (about 15 MB): a list of
   official record IDs and how far the scan reached them, so `scan --plugin` can skip re-reading the game. It's made
   by a plain `scan` or the first `scan --plugin`. When it saves one, it deletes the saved scans in the same folder
   that this version can't use (made by another version of the tool).
