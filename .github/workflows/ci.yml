@@ -78,6 +78,9 @@ jobs:
           version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/sfcutcheck.csproj)
           [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME but src/sfcutcheck.csproj says $version"; exit 1; }
           grep -q "^## $version (20[0-9][0-9]-[0-9][0-9]-[0-9][0-9])" CHANGELOG.md || { echo "CHANGELOG.md has no dated entry for $version"; exit 1; }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
       - name: Build the zip
         run: |
           dotnet publish src/sfcutcheck.csproj -c Release -r win-x64 -p:SfCutCheckStandalone=true -p:RestoreLockedMode=true -o out/exe
